@@ -23,7 +23,7 @@ x-n8n: &service-n8n
   # aendert Kompressions-Sicherheitsdefaults. Version bewusst und geprueft
   # anheben, sobald bestehende Workflows in n8n-tool-workflows/ dagegen
   # verifiziert wurden - kein automatisches Nachziehen ueber :latest.
-  image: n8nio/n8n:2.49.5
+  image: n8nio/n8n:2.50.5
   environment:
     - DB_TYPE=postgresdb
     - DB_POSTGRESDB_HOST=db
@@ -253,7 +253,7 @@ services:
   # Allowlist. Bei n8n-Bumps gegen /etc/n8n-task-runners.json des neuen
   # Images abgleichen.
   n8n-runners:
-    image: n8nio/runners:2.49.5
+    image: n8nio/runners:2.50.5
     container_name: n8n-runners
     restart: unless-stopped
     environment:
