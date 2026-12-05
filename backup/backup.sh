@@ -37,6 +37,13 @@ tar -czf "$ARCHIVE" \
     backup/backup.sh \
     2>/dev/null || true
 
+# Datenbank-Dump (n8n-Workflows, Ausfuehrungen, Credentials, Supabase-Daten).
+# Ohne Erfolg schlaegt das ganze Backup fehl -> Status "failed" im Dashboard.
+DB_DUMP="${BACKUP_DIR}/db_${TIMESTAMP}.dump"
+# Nur fuer den Besitzer lesbar: enthaelt Passwort-Hashes und (verschluesselte) Credentials
+( umask 077; pg_dump -Fc -f "${DB_DUMP}.part" )
+mv "${DB_DUMP}.part" "$DB_DUMP"
+
 # Statistiken berechnen (POSIX-kompatibel, kein bc, kein awk)
 SIZE=$(wc -c < "$ARCHIVE" 2>/dev/null || echo 0)
 # wc -l gibt "  3 " zurück – Whitespace entfernen
@@ -56,6 +63,13 @@ ls -t backup_*.tar.gz 2>/dev/null | while IFS= read -r old; do
     COUNT=$((COUNT + 1))
     if [ "$COUNT" -gt 10 ]; then
         rm -f "$old" "${old%.tar.gz}.meta.json"
+    fi
+done
+COUNT=0
+ls -t db_*.dump 2>/dev/null | while IFS= read -r old; do
+    COUNT=$((COUNT + 1))
+    if [ "$COUNT" -gt 14 ]; then
+        rm -f "$old"
     fi
 done
 
