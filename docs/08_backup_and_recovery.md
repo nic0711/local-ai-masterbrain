@@ -12,8 +12,11 @@ Das integrierte Backup-System sichert Konfigurationsdateien und n8n-Workflows di
 | `docker-compose.yml`, `Caddyfile`, `.env.example` | gleiches Archiv |
 | `auth-gateway/app.py`, `dashboard/*.js/html/css` | gleiches Archiv |
 | `backup/backup*.sh` | gleiches Archiv |
+| Supabase-DB `postgres` (n8n-Workflows, Ausführungen, Credentials, App-Daten) | `./backups/db_YYYYMMDD_HHMMSS.dump` (`pg_dump -Fc`, nur durch `backup-cron`, die letzten 14) |
 
-**Nicht** gesichert (Datenbank-Volumes, Ollama-Modelle): diese sollten über separate Volume-Backups abgesichert werden.
+**Nicht** gesichert (übrige Volumes, Ollama-Modelle): diese sollten über separate Volume-Backups abgesichert werden.
+
+Restore eines DB-Dumps (z. B. nur n8n-Ausführungen): `docker exec backup-cron pg_restore -l /opt/backups/db_<ts>.dump` listet den Inhalt; einzelne Tabellen mit `pg_restore -t <tabelle> --data-only -d postgres …` einspielen.
 
 > **Wichtig – `.env` wird bewusst nicht gesichert** (Archiv enthält nur `.env.example`, damit keine Secrets in `./backups/` landen). Ohne `N8N_ENCRYPTION_KEY` aus der `.env` sind die in der n8n-Datenbank gespeicherten Credentials nach einem Restore nicht mehr entschlüsselbar; ohne `JWT_SECRET`/`ANON_KEY`/`SERVICE_ROLE_KEY` passen Supabase-Tokens nicht mehr. Die `.env` deshalb getrennt und verschlüsselt sichern (z. B. Passwortmanager oder verschlüsseltes Archiv außerhalb des Repos). Auch die n8n-Credentials selbst liegen nur in der Datenbank, nicht in `n8n/backup/workflows/`.
 
@@ -55,13 +58,9 @@ Klick auf **„Diff"** öffnet ein Modal mit:
 
 ---
 
-## Automatisches Backup (optional)
+## Automatisches Backup
 
-Für geplante Backups den `backup-cron`-Container mit dem `backup`-Profil starten:
-
-```bash
-docker compose -p localai --profile backup up -d
-```
+Der `backup-cron`-Container startet mit jedem `docker compose up` mit (kein Profil mehr nötig). Er erstellt das Konfigurationsarchiv **und** den DB-Dump.
 
 Intervall konfigurieren in `.env`:
 ```bash
@@ -69,12 +68,12 @@ BACKUP_INTERVAL_H=24    # Standard: alle 24 Stunden
 ```
 
 **Wie es funktioniert:**
-- `backup-cron` läuft als schlanker Alpine-Container (kein Docker-Socket nötig)
+- `backup-cron` läuft auf `postgres:17.6-alpine` (bringt `pg_dump` mit, kein Docker-Socket nötig) und verbindet sich über das Compose-Netz mit `db`
 - Prüft alle 30 Sekunden auf Trigger-Datei oder abgelaufenes Intervall
 - Schreibt Status in `/opt/backups/.backup_status` → Dashboard liest ihn
 - Restore-Trigger via `/opt/backups/.restore` (gesetzt durch Dashboard-Button)
 
-Der manuelle Dashboard-Button funktioniert **unabhängig** davon – auch ohne `backup`-Profil.
+Der manuelle Dashboard-Button erstellt nur das Konfigurationsarchiv (im auth-gateway), **keinen** DB-Dump.
 
 ### Gesicherte Dateien
 

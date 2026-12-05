@@ -21,6 +21,40 @@ FATAL:  database files are incompatible with server
 DETAIL: The data directory was initialized by PostgreSQL version 15, which is not compatible with this version 17.6.
 ```
 
+## Probelauf gegen Kopie (2026-12-05) – erfolgreich
+
+Durchgeführt auf einer physischen Kopie der PGDATA und des `db-config`-Volumes
+(eigene Docker-Volumes, eigene Container, `--network none` bzw. internes Netz).
+Produktion war nur für den Kopiervorgang ca. 5 s gestoppt.
+
+**Blocker gefunden:** Das Produktions-Image `supabase/postgres:15.19.0.007`
+basiert auf **Alpine (musl)**. `upgrade-pg17.sh` startet als Upgrade-Container
+das *aktuelle* DB-Image und erwartet Ubuntu (`dpkg`, `apt`, glibc-ELF-Binaries
+aus dem PG17-Image) → `initiate.sh` bricht in Schritt 2 ab. Das Skript ist
+daher **nicht unverändert** auf diesem Stack lauffähig.
+
+**Funktionierender Weg:** Upgrade-Container mit `supabase/postgres:15.8.1.085`
+(Ubuntu, gleiche Major-Version → gleiches Datenformat) statt `current_image`;
+alle übrigen Schritte wie im Skript (Tarball aus `17.6.1.063`, `initiate.sh`,
+`complete.sh` in `17.6.1.063`, Ziel `17.6.1.136`, Nachmigrationen aus Schritt 9).
+
+Ergebnis:
+- `initiate.sh`: „Upgrade Complete“, `complete.sh`: Status `complete`
+- alle 7 Nachmigrationen OK, Extensions auf Zielstand (pg_net 0.20.3, vector 0.8.2,
+  pg_stat_statements 1.11; pgjwt 0.2.0 bleibt erhalten)
+- Zeilenzahlen aller Tabellen identisch (`postgres` 279, `_supabase` 43 Tabellen),
+  Policies 24/24, Trigger 23/23; Rollen 28→33, Funktionen 3494→3582 (erwartet:
+  neue PG17-/Supabase-Rollen, Extension-Updates)
+- n8n 2.49.5 startet gegen die PG17-Kopie ohne Fehler, Warnung
+  „Postgres 15 is not supported“ entfällt
+- Collation-Warnung (glibc 2.40 vs. 2.39) während des Upgrades; wird durch
+  `REFRESH COLLATION VERSION` im Skript-Schritt 9 behoben
+
+Für die Produktion zusätzlich anpassen: `docker-compose.override.public.supabase.yml`
+(pinnt `15.19.0.007`), `start_services.py` (PG15-Override-Erkennung greift nach
+dem Upgrade automatisch nicht mehr), Upgrade-Container-Image im Skript bzw.
+manuelle Ausführung wie im Probelauf.
+
 ## Was Supabase-Upstream dafür bereits mitbringt
 
 Das Supabase-Submodule kennt dieses Szenario bereits offiziell:
