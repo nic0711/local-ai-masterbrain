@@ -18,7 +18,7 @@ pydub==0.25.1
 # omnivoice deklariert gradio als Pflicht-Abhaengigkeit, importiert es aber nur in omnivoice/cli/demo.py (Demo-CLI, hier nie gestartet). gradio
 # zieht Pillow <13 und ein gebuendeltes node_modules (CVE-Findings) ins Image.
 # Seine uebrigen Laufzeit-Abhaengigkeiten stehen deshalb explizit hier:
-accelerate==1.14.0
+accelerate==1.16.0
 tensorboardx==2.6.5
 transformers==5.16.1
 webdataset==1.0.2

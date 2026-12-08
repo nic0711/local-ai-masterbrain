@@ -15,7 +15,7 @@ requests==2.34.2
 transformers==5.16.1
 torch==2.13.0+cpu
 torchvision==0.28.0+cpu
-accelerate==1.14.0
+accelerate==1.16.0
 sentencepiece==0.2.2
 protobuf==7.36.0
 tiktoken==0.14.0
