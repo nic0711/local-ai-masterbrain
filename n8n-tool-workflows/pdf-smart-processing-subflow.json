@@ -5,6 +5,19 @@
   "nodes": [
     {
       "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "761d2717-2cc9-4140-be6c-1aa40771dfcc",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        20,
+        400
+      ]
+    },
+    {
+      "parameters": {
         "url": "http://host.docker.internal:8002/pdf/analyze",
         "sendBody": true,
         "bodyContentType": "multipart-form-data",
@@ -12,7 +25,8 @@
           "parameters": [
             {
               "name": "file",
-              "value": "={{ $binary.data }}"
+              "parameterType": "formBinaryData",
+              "inputDataFieldName": "data"
             }
           ]
         },
@@ -28,18 +42,24 @@
       "name": "Analyze PDF Type",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [240, 400],
+      "position": [
+        240,
+        400
+      ],
       "continueOnFail": true
     },
     {
       "parameters": {
-        "jsCode": "// Process PDF analysis result and preserve binary data\nconst input = $input.first();\nconst originalBinary = $('analyze-pdf-type').first().binary;\nconst originalJson = $('analyze-pdf-type').first().json;\n\n// Default values if analysis failed\nlet pdfType = 'image';\nlet needsOcr = true;\nlet textLength = 0;\nlet analysisError = null;\n\n// Check if analysis was successful\nif (input.json && input.json.pdf_type) {\n  pdfType = input.json.pdf_type;\n  needsOcr = input.json.needs_ocr || false;\n  textLength = input.json.text_length || 0;\n} else if (input.json && input.json.error) {\n  analysisError = input.json.error;\n} else {\n  analysisError = 'PDF analysis service unavailable';\n}\n\n// Return result with preserved binary data\nreturn {\n  json: {\n    ...originalJson, // Preserve original JSON data\n    pdf_analysis: {\n      type: pdfType,\n      extractable_text_length: textLength,\n      needs_ocr: needsOcr,\n      analysis_timestamp: new Date().toISOString(),\n      analysis_error: analysisError\n    }\n  },\n  binary: originalBinary // Preserve original binary data\n};"
+        "jsCode": "// Process PDF analysis result and preserve binary data\nconst input = $input.first();\n// Die HTTP-Antwort enthaelt kein Binary: Original vom Trigger holen\nconst originalBinary = $('Start').first().binary;\nconst originalJson = $('Start').first().json;\n\n// Default values if analysis failed\nlet pdfType = 'image';\nlet needsOcr = true;\nlet textLength = 0;\nlet analysisError = null;\n\n// Check if analysis was successful\nif (input.json && input.json.pdf_type) {\n  pdfType = input.json.pdf_type;\n  needsOcr = input.json.needs_ocr || false;\n  textLength = input.json.text_length || 0;\n} else if (input.json && input.json.error) {\n  analysisError = input.json.error;\n} else {\n  analysisError = 'PDF analysis service unavailable';\n}\n\n// Return result with preserved binary data\nreturn {\n  json: {\n    ...originalJson, // Preserve original JSON data\n    pdf_analysis: {\n      type: pdfType,\n      extractable_text_length: textLength,\n      needs_ocr: needsOcr,\n      analysis_timestamp: new Date().toISOString(),\n      analysis_error: analysisError\n    }\n  },\n  binary: originalBinary // Preserve original binary data\n};"
       },
       "id": "process-analysis-result",
       "name": "Process Analysis Result",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [460, 400]
+      "position": [
+        460,
+        400
+      ]
     },
     {
       "parameters": {
@@ -67,7 +87,10 @@
       "name": "PDF Type Switch",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3,
-      "position": [680, 400],
+      "position": [
+        680,
+        400
+      ],
       "alwaysOutputData": true
     },
     {
@@ -79,7 +102,10 @@
       "name": "Extract Text from PDF",
       "type": "n8n-nodes-base.extractFromFile",
       "typeVersion": 1,
-      "position": [900, 300]
+      "position": [
+        900,
+        300
+      ]
     },
     {
       "parameters": {
@@ -90,7 +116,8 @@
           "parameters": [
             {
               "name": "file",
-              "value": "={{ $binary.data }}"
+              "parameterType": "formBinaryData",
+              "inputDataFieldName": "data"
             },
             {
               "name": "engine",
@@ -122,7 +149,10 @@
       "name": "OCR Processing",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [900, 500],
+      "position": [
+        900,
+        500
+      ],
       "continueOnFail": true
     },
     {
@@ -138,7 +168,10 @@
       "name": "Ollama Extraction (Text)",
       "type": "n8n-nodes-base.ollama",
       "typeVersion": 1,
-      "position": [1120, 300]
+      "position": [
+        1120,
+        300
+      ]
     },
     {
       "parameters": {
@@ -153,98 +186,115 @@
       "name": "Ollama Extraction (OCR)",
       "type": "n8n-nodes-base.ollama",
       "typeVersion": 1,
-      "position": [1120, 500]
+      "position": [
+        1120,
+        500
+      ]
     },
     {
       "parameters": {
-        "jsCode": "// Normalize and combine results from both paths\nconst input = $input.first().json;\nconst originalData = $('process-analysis-result').first().json;\n\n// Determine processing path and extract relevant data\nlet extractedText = '';\nlet processingMethod = '';\nlet confidence = 1.0;\nlet processingTime = 0;\nlet engineUsed = 'unknown';\n\n// Check if this came from OCR or direct text extraction\nif (input.confidence_score !== undefined) {\n  // OCR path\n  extractedText = input.text || input.extracted_text || '';\n  processingMethod = 'ocr_processing';\n  confidence = input.confidence_score || 0;\n  processingTime = input.processing_time || 0;\n  engineUsed = input.engine_used || 'trocr';\n} else if (input.text) {\n  // Direct text extraction path\n  extractedText = input.text;\n  processingMethod = 'direct_text_extraction';\n  confidence = 1.0;\n  processingTime = 0.1;\n  engineUsed = 'extract_from_file';\n} else {\n  // Fallback - no text found\n  extractedText = '';\n  processingMethod = 'no_text_found';\n  confidence = 0;\n  processingTime = 0;\n  engineUsed = 'none';\n}\n\n// Get Ollama response\nconst ollamaResponse = input.response || '';\n\ntry {\n  // Try to parse JSON from Ollama response\n  let extractedData;\n  \n  // Clean response - remove markdown code blocks if present\n  const cleanResponse = ollamaResponse\n    .replace(/```json\\s*/g, '')\n    .replace(/```\\s*/g, '')\n    .trim();\n  \n  try {\n    extractedData = JSON.parse(cleanResponse);\n  } catch (parseError) {\n    // If JSON parsing fails, try to extract JSON from text\n    const jsonMatch = cleanResponse.match(/\\{[\\s\\S]*\\}/);\n    if (jsonMatch) {\n      extractedData = JSON.parse(jsonMatch[0]);\n    } else {\n      throw new Error('No valid JSON found in response');\n    }\n  }\n  \n  // Build final result\n  const result = {\n    // Preserve original data (filename, etc.)\n    ...originalData,\n    // Update with extracted text\n    text: extractedText,\n    // Add structured invoice data\n    extracted_invoice_data: extractedData,\n    // Add processing metadata\n    processing_metadata: {\n      pdf_type: originalData.pdf_analysis?.type || 'unknown',\n      method: processingMethod,\n      confidence_score: confidence,\n      processing_time_seconds: processingTime,\n      engine_used: engineUsed,\n      extraction_model: 'llama3.2:latest',\n      timestamp: new Date().toISOString(),\n      original_analysis: originalData.pdf_analysis\n    }\n  };\n  \n  return { json: result };\n  \n} catch (error) {\n  // Return error response but preserve original data\n  return {\n    json: {\n      ...originalData,\n      text: extractedText,\n      extracted_invoice_data: null,\n      processing_metadata: {\n        pdf_type: originalData.pdf_analysis?.type || 'unknown',\n        method: processingMethod,\n        confidence_score: confidence,\n        error: error.message,\n        raw_response: ollamaResponse,\n        timestamp: new Date().toISOString(),\n        original_analysis: originalData.pdf_analysis\n      }\n    }\n  };\n}"
+        "jsCode": "// Normalize and combine results from both paths\nconst input = $input.first().json;\nconst originalData = $('Process Analysis Result').first().json;\n\n// Determine processing path and extract relevant data\nlet extractedText = '';\nlet processingMethod = '';\nlet confidence = 1.0;\nlet processingTime = 0;\nlet engineUsed = 'unknown';\n\n// Check if this came from OCR or direct text extraction\nif (input.confidence_score !== undefined) {\n  // OCR path\n  extractedText = input.text || input.extracted_text || '';\n  processingMethod = 'ocr_processing';\n  confidence = input.confidence_score || 0;\n  processingTime = input.processing_time || 0;\n  engineUsed = input.engine_used || 'trocr';\n} else if (input.text) {\n  // Direct text extraction path\n  extractedText = input.text;\n  processingMethod = 'direct_text_extraction';\n  confidence = 1.0;\n  processingTime = 0.1;\n  engineUsed = 'extract_from_file';\n} else {\n  // Fallback - no text found\n  extractedText = '';\n  processingMethod = 'no_text_found';\n  confidence = 0;\n  processingTime = 0;\n  engineUsed = 'none';\n}\n\n// Get Ollama response\nconst ollamaResponse = input.response || '';\n\ntry {\n  // Try to parse JSON from Ollama response\n  let extractedData;\n  \n  // Clean response - remove markdown code blocks if present\n  const cleanResponse = ollamaResponse\n    .replace(/```json\\s*/g, '')\n    .replace(/```\\s*/g, '')\n    .trim();\n  \n  try {\n    extractedData = JSON.parse(cleanResponse);\n  } catch (parseError) {\n    // If JSON parsing fails, try to extract JSON from text\n    const jsonMatch = cleanResponse.match(/\\{[\\s\\S]*\\}/);\n    if (jsonMatch) {\n      extractedData = JSON.parse(jsonMatch[0]);\n    } else {\n      throw new Error('No valid JSON found in response');\n    }\n  }\n  \n  // Build final result\n  const result = {\n    // Preserve original data (filename, etc.)\n    ...originalData,\n    // Update with extracted text\n    text: extractedText,\n    // Add structured invoice data\n    extracted_invoice_data: extractedData,\n    // Add processing metadata\n    processing_metadata: {\n      pdf_type: originalData.pdf_analysis?.type || 'unknown',\n      method: processingMethod,\n      confidence_score: confidence,\n      processing_time_seconds: processingTime,\n      engine_used: engineUsed,\n      extraction_model: 'llama3.2:latest',\n      timestamp: new Date().toISOString(),\n      original_analysis: originalData.pdf_analysis\n    }\n  };\n  \n  return { json: result };\n  \n} catch (error) {\n  // Return error response but preserve original data\n  return {\n    json: {\n      ...originalData,\n      text: extractedText,\n      extracted_invoice_data: null,\n      processing_metadata: {\n        pdf_type: originalData.pdf_analysis?.type || 'unknown',\n        method: processingMethod,\n        confidence_score: confidence,\n        error: error.message,\n        raw_response: ollamaResponse,\n        timestamp: new Date().toISOString(),\n        original_analysis: originalData.pdf_analysis\n      }\n    }\n  };\n}"
       },
       "id": "normalize-final-result",
       "name": "Normalize Final Result",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1340, 400]
+      "position": [
+        1340,
+        400
+      ]
     }
   ],
   "connections": {
-    "analyze-pdf-type": {
+    "Analyze PDF Type": {
       "main": [
         [
           {
-            "node": "process-analysis-result",
+            "node": "Process Analysis Result",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "process-analysis-result": {
+    "Process Analysis Result": {
       "main": [
         [
           {
-            "node": "pdf-type-switch",
+            "node": "PDF Type Switch",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "pdf-type-switch": {
+    "PDF Type Switch": {
       "main": [
         [
           {
-            "node": "extract-text-pdf",
+            "node": "Extract Text from PDF",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "ocr-processing",
+            "node": "OCR Processing",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "extract-text-pdf": {
+    "Extract Text from PDF": {
       "main": [
         [
           {
-            "node": "ollama-extraction-text",
+            "node": "Ollama Extraction (Text)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "ocr-processing": {
+    "OCR Processing": {
       "main": [
         [
           {
-            "node": "ollama-extraction-ocr",
+            "node": "Ollama Extraction (OCR)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "ollama-extraction-text": {
+    "Ollama Extraction (Text)": {
       "main": [
         [
           {
-            "node": "normalize-final-result",
+            "node": "Normalize Final Result",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "ollama-extraction-ocr": {
+    "Ollama Extraction (OCR)": {
       "main": [
         [
           {
-            "node": "normalize-final-result",
+            "node": "Normalize Final Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Analyze PDF Type",
             "type": "main",
             "index": 0
           }
@@ -257,7 +307,12 @@
     "executionOrder": "v1"
   },
   "staticData": null,
-  "tags": ["pdf", "ocr", "smart-processing", "invoice"],
+  "tags": [
+    "pdf",
+    "ocr",
+    "smart-processing",
+    "invoice"
+  ],
   "triggerCount": 0,
   "updatedAt": "2025-01-04T21:00:00.000Z",
   "versionId": "2.2"

@@ -14,7 +14,10 @@
       "name": "Manual Invoice Processing Trigger",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 1,
-      "position": [240, 400],
+      "position": [
+        240,
+        400
+      ],
       "webhookId": "invoice-processing"
     },
     {
@@ -25,7 +28,10 @@
       "name": "Scan PDF Folder",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [460, 400]
+      "position": [
+        460,
+        400
+      ]
     },
     {
       "parameters": {
@@ -35,7 +41,10 @@
       "name": "Detect PDF Type",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [680, 400]
+      "position": [
+        680,
+        400
+      ]
     },
     {
       "parameters": {
@@ -63,7 +72,10 @@
       "name": "PDF Type Switch",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3,
-      "position": [900, 400]
+      "position": [
+        900,
+        400
+      ]
     },
     {
       "parameters": {
@@ -73,7 +85,10 @@
       "name": "Extract Text from PDF",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1120, 300]
+      "position": [
+        1120,
+        300
+      ]
     },
     {
       "parameters": {
@@ -83,7 +98,10 @@
       "name": "Prepare File for OCR",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1120, 500]
+      "position": [
+        1120,
+        500
+      ]
     },
     {
       "parameters": {
@@ -94,7 +112,8 @@
           "parameters": [
             {
               "name": "file",
-              "value": "={{ $binary.data }}"
+              "parameterType": "formBinaryData",
+              "inputDataFieldName": "data"
             },
             {
               "name": "engine",
@@ -126,18 +145,24 @@
       "name": "OCR Processing",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1340, 500],
+      "position": [
+        1340,
+        500
+      ],
       "continueOnFail": true
     },
     {
       "parameters": {
-        "jsCode": "// Normalize OCR result for Ollama processing\nconst ocrResult = $json;\nconst filename = $('prepare-for-ocr').first().json.filename;\n\nreturn {\n  json: {\n    filename: filename,\n    source: 'ocr_processing',\n    extracted_text: ocrResult.text || ocrResult.extracted_text || '',\n    processing_time: ocrResult.processing_time || 0,\n    confidence_score: ocrResult.confidence_score || 0,\n    engine_used: ocrResult.engine_used || 'unknown'\n  }\n};"
+        "jsCode": "// Normalize OCR result for Ollama processing\nconst ocrResult = $json;\nconst filename = $('Prepare File for OCR').first().json.filename;\n\nreturn {\n  json: {\n    filename: filename,\n    source: 'ocr_processing',\n    extracted_text: ocrResult.text || ocrResult.extracted_text || '',\n    processing_time: ocrResult.processing_time || 0,\n    confidence_score: ocrResult.confidence_score || 0,\n    engine_used: ocrResult.engine_used || 'unknown'\n  }\n};"
       },
       "id": "normalize-ocr-result",
       "name": "Normalize OCR Result",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1560, 500]
+      "position": [
+        1560,
+        500
+      ]
     },
     {
       "parameters": {
@@ -152,7 +177,10 @@
       "name": "Ollama Invoice Extraction",
       "type": "n8n-nodes-base.ollama",
       "typeVersion": 1,
-      "position": [1780, 400]
+      "position": [
+        1780,
+        400
+      ]
     },
     {
       "parameters": {
@@ -162,7 +190,10 @@
       "name": "Process Extraction Result",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [2000, 400]
+      "position": [
+        2000,
+        400
+      ]
     },
     {
       "parameters": {
@@ -172,7 +203,10 @@
       "name": "Aggregate Results",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [2220, 400]
+      "position": [
+        2220,
+        400
+      ]
     },
     {
       "parameters": {
@@ -183,132 +217,135 @@
       "name": "JSON Response",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1,
-      "position": [2440, 400]
+      "position": [
+        2440,
+        400
+      ]
     }
   ],
   "connections": {
-    "webhook-trigger": {
+    "Manual Invoice Processing Trigger": {
       "main": [
         [
           {
-            "node": "scan-pdf-folder",
+            "node": "Scan PDF Folder",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "scan-pdf-folder": {
+    "Scan PDF Folder": {
       "main": [
         [
           {
-            "node": "detect-pdf-type",
+            "node": "Detect PDF Type",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "detect-pdf-type": {
+    "Detect PDF Type": {
       "main": [
         [
           {
-            "node": "pdf-type-switch",
+            "node": "PDF Type Switch",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "pdf-type-switch": {
+    "PDF Type Switch": {
       "main": [
         [
           {
-            "node": "extract-text-pdf",
+            "node": "Extract Text from PDF",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "prepare-for-ocr",
+            "node": "Prepare File for OCR",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "extract-text-pdf": {
+    "Extract Text from PDF": {
       "main": [
         [
           {
-            "node": "ollama-extraction",
+            "node": "Ollama Invoice Extraction",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "prepare-for-ocr": {
+    "Prepare File for OCR": {
       "main": [
         [
           {
-            "node": "ocr-processing",
+            "node": "OCR Processing",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "ocr-processing": {
+    "OCR Processing": {
       "main": [
         [
           {
-            "node": "normalize-ocr-result",
+            "node": "Normalize OCR Result",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "normalize-ocr-result": {
+    "Normalize OCR Result": {
       "main": [
         [
           {
-            "node": "ollama-extraction",
+            "node": "Ollama Invoice Extraction",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "ollama-extraction": {
+    "Ollama Invoice Extraction": {
       "main": [
         [
           {
-            "node": "process-extraction-result",
+            "node": "Process Extraction Result",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "process-extraction-result": {
+    "Process Extraction Result": {
       "main": [
         [
           {
-            "node": "aggregate-results",
+            "node": "Aggregate Results",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "aggregate-results": {
+    "Aggregate Results": {
       "main": [
         [
           {
-            "node": "response-node",
+            "node": "JSON Response",
             "type": "main",
             "index": 0
           }
@@ -321,8 +358,14 @@
     "executionOrder": "v1"
   },
   "staticData": null,
-  "tags": ["pdf", "invoice", "ocr", "ollama", "extraction"],
+  "tags": [
+    "pdf",
+    "invoice",
+    "ocr",
+    "ollama",
+    "extraction"
+  ],
   "triggerCount": 1,
   "updatedAt": "2025-01-04T18:00:00.000Z",
   "versionId": "1.0"
-} 
+}
