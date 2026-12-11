@@ -2,6 +2,13 @@
 
 Chronologische Änderungshistorie (neueste zuerst). Die README verweist nur hierher.
 
+### 2026-12 – n8n-Security-Update, Binärdaten in Workflows
+
+| Was | Details |
+|-----|---------|
+| **n8n 2.50.9** | `n8nio/n8n` und `n8nio/runners` von 2.50.5 auf 2.50.9 (Security-Advisories u. a. GHSA-wmc2-39vm-5q69 Prototype Pollution → Code-Ausführung auf dem Host, GHSA-crff-57pm-j5ph Stored XSS, GHSA-3jgj-pgcx-f7g2 Padding Oracle im OAuth-Callback) |
+| **Workflows: Binärdaten** | HTTP-Nodes senden Dateien als `formBinaryData` statt als Text, Connections/`$()` per Node-Name, Subflows mit Trigger |
+
 ### 2026-11 – Image-Pinning, auth-gateway ohne Docker-CLI, externe n8n-Task-Runner
 
 | Was | Details |
