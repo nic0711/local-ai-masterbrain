@@ -80,6 +80,36 @@ compression:
   target_ratio: 0.2
   protect_last_n: 20
   protect_first_n: 3
+# Hilfsaufgaben (Bildanalyse, Komprimierung, Titel usw.) nur lokal.
+# Bei "auto" faellt Hermes bei Fehlern auf OpenRouter/Nous/API-Key-Anbieter
+# zurueck; ein expliziter Provider beschraenkt den Fallback auf das Hauptmodell.
+# "custom" + base_url = lokaler Ollama-Endpunkt ohne Key ("main"/"ollama" verlangen
+# im Auxiliary-Pfad einen OLLAMA_API_KEY und scheitern);
+# leeres model = model.default.
+auxiliary:
+  free_only: true  # Sicherheitsnetz fuer nicht aufgefuehrte Tasks
+  vision: {provider: custom, base_url: "http://host.docker.internal:11434/v1"}
+  web_extract: {provider: custom, base_url: "http://host.docker.internal:11434/v1"}
+  compression: {provider: custom, base_url: "http://host.docker.internal:11434/v1"}
+  session_search: {provider: custom, base_url: "http://host.docker.internal:11434/v1"}
+  skills_hub: {provider: custom, base_url: "http://host.docker.internal:11434/v1"}
+  approval: {provider: custom, base_url: "http://host.docker.internal:11434/v1"}
+  review: {provider: custom, base_url: "http://host.docker.internal:11434/v1"}
+  mcp: {provider: custom, base_url: "http://host.docker.internal:11434/v1"}
+  title_generation: {provider: custom, base_url: "http://host.docker.internal:11434/v1"}
+  memory_query_rewrite: {provider: custom, base_url: "http://host.docker.internal:11434/v1"}
+  tts_audio_tags: {provider: custom, base_url: "http://host.docker.internal:11434/v1"}
+  triage_specifier: {provider: custom, base_url: "http://host.docker.internal:11434/v1"}
+  kanban_decomposer: {provider: custom, base_url: "http://host.docker.internal:11434/v1"}
+  kanban_estimator: {provider: custom, base_url: "http://host.docker.internal:11434/v1"}
+  profile_describer: {provider: custom, base_url: "http://host.docker.internal:11434/v1"}
+  goal_judge: {provider: custom, base_url: "http://host.docker.internal:11434/v1"}
+  curator: {provider: custom, base_url: "http://host.docker.internal:11434/v1"}
+  monitor: {provider: custom, base_url: "http://host.docker.internal:11434/v1"}
+  background_review: {provider: custom, base_url: "http://host.docker.internal:11434/v1"}
+  classifier: {provider: custom, base_url: "http://host.docker.internal:11434/v1"}
+  moa_reference: {provider: custom, base_url: "http://host.docker.internal:11434/v1"}
+  moa_aggregator: {provider: custom, base_url: "http://host.docker.internal:11434/v1"}
 prompt_caching:
   cache_ttl: 5m
 display:
