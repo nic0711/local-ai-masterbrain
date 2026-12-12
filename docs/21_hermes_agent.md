@@ -76,14 +76,32 @@ sudo sh -c 'echo "127.0.0.1 agent.brain.local" >> /etc/hosts'
 
 ### Modell anpassen
 
-`hermes-config/cli-config.yaml` bearbeiten (im Repo, nicht im Volume):
+Hermes liest ausschließlich `/opt/data/config.yaml` (Volume `hermes_data`); eine `cli-config.yaml` unter `/opt/data` wird ignoriert.
+
+**Einrichtungsphase (aktuell):** Die Datei liegt beschreibbar im Volume, Änderungen über Dashboard, `hermes setup` oder `hermes config set` wirken direkt. `hermes-config/config.yaml` im Repo ist der gehärtete Ausgangsstand (wurde ins Volume kopiert). Nach jeder Änderung prüfen, dass das Modell lokal geblieben ist:
+
+```bash
+docker exec hermes-gateway sed -n '/^model:/,/^[a-z]/p' /opt/data/config.yaml
+```
+
+**Festschreiben (nach Abschluss der Einrichtung):** Volume-Stand ins Repo übernehmen (`docker exec hermes-gateway cat /opt/data/config.yaml > hermes-config/config.yaml`), Modell prüfen, in `docker-compose.yml` die auskommentierte Zeile `./hermes-config/config.yaml:/opt/data/config.yaml:ro` bei `hermes-gateway` und `hermes-dashboard` aktivieren, Container neu erstellen. Danach Änderungen nur noch im Repo.
+
+Modell-Abschnitt (Repo-Stand):
 
 ```yaml
 model:
-  provider: "ollama"
-  base_url: "http://host.docker.internal:11434/v1"
-  default: "qwen2.5:7b"    # beliebiges lokales Ollama-Modell
+  provider: ollama                              # lokal; "ollama-cloud" wäre Cloud
+  base_url: http://host.docker.internal:11434/v1
+  default: gemma4:12b-mlx                       # muss in Ollama installiert sein und Tools können
 ```
+
+Prüfen: `ollama show <modell>` → `capabilities` enthält `tools`. Das Modell muss lokal bleiben: Hermes hat beide Obsidian-Vaults eingebunden.
+
+### Teams-Einschränkungen
+
+In `hermes-config/config.yaml`:
+- `platform_toolsets.teams`: nur `file`, `memory`, `todo`, `clarify`, `session_search` – kein Terminal, keine Code-Ausführung, kein Web/Browser (Schutz gegen Prompt Injection aus Vault- oder Web-Inhalten).
+- `platforms.teams.extra.allow_admin_from`: Teams-IDs (AAD Object ID) mit Zugriff auf alle Slash-Befehle (u. a. `/model`). Eine leere Liste schaltet die Sperre ab, daher steht dort ein Platzhalter, bis die eigene ID eingetragen ist. Übrige User dürfen nur `help`, `status`, `whoami`; die eigene ID zeigt `/whoami`.
 
 Nach Änderungen: `docker compose restart hermes-gateway hermes-dashboard`
 
@@ -149,7 +167,7 @@ http://neo4j:7474
 http://searxng:8080
 ```
 
-Für eine echte Tool-Anbindung (z. B. Hermes soll Qdrant/Neo4j abfragen oder Ergebnisse über den n8n-Webhook `kb-ingest-research` in die Wissensdatenbank schreiben, siehe [`docs/27_knowledge_base.md`](27_knowledge_base.md)) reicht Netzwerk-Erreichbarkeit allein nicht aus – Hermes bräuchte dafür einen MCP-Server, der diese Endpunkte als Tools bereitstellt (`mcp_servers:` in `hermes-config/cli-config.yaml`, siehe `hermes-agent/cli-config.yaml.example`). Ein solcher MCP-Server existiert im Stack aktuell nicht und ist bewusst nicht Teil dieser Integration – möglicher Folgeschritt.
+Für eine echte Tool-Anbindung (z. B. Hermes soll Qdrant/Neo4j abfragen oder Ergebnisse über den n8n-Webhook `kb-ingest-research` in die Wissensdatenbank schreiben, siehe [`docs/27_knowledge_base.md`](27_knowledge_base.md)) reicht Netzwerk-Erreichbarkeit allein nicht aus – Hermes bräuchte dafür einen MCP-Server, der diese Endpunkte als Tools bereitstellt (`mcp_servers:` in `hermes-config/config.yaml`, siehe `hermes-agent/cli-config.yaml.example`). Ein solcher MCP-Server existiert im Stack aktuell nicht und ist bewusst nicht Teil dieser Integration – möglicher Folgeschritt.
 
 ## Image-Build und CVE-Pins (Overlay)
 
