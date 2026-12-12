@@ -2,6 +2,13 @@
 
 Chronologische Änderungshistorie (neueste zuerst). Die README verweist nur hierher.
 
+### 2026-12 – n8n automatisch auf neueste 2.x
+
+| Was | Details |
+|-----|---------|
+| **n8n und n8n-runners auf Tag `:2`** | Gleitender Major-Tag statt exakter Version (Ausnahme in ADR 0007); Dependabot ignoriert sie bis auf die Sperre für ≥ 3.0 |
+| **Nächtliches Update** | `scripts/n8n-auto-update.sh` per LaunchAgent (04:15): Versionsgleichheit n8n/runners, selbstheilender Abgleich von `n8n/task-runners.json`, `pg_dump` vorher, Healthcheck danach (s. [Handbuch 04](docs/handbook/04-updates-und-rollback.md)) |
+
 ### 2026-11 – Image-Pinning, auth-gateway ohne Docker-CLI, externe n8n-Task-Runner
 
 | Was | Details |

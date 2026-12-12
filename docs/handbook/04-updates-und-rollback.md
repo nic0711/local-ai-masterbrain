@@ -20,7 +20,8 @@
 - Monatliches Stack-Release, unabhängige Security-Hotfixes dazwischen möglich.
 - Kein automatisches Produktions-Deployment nach einem Wochenbuild.
 - Kein `latest`-Tag in Produktion. Seit 2026-11 erfüllt: alle Images in
-  `docker-compose.yml` sind exakt gepinnt, `docs/planning/image-pinning-baseline.yml`
+  `docker-compose.yml` sind exakt gepinnt (Ausnahme seit 2026-12: n8n und
+  n8n-runners auf `:2`, siehe unten), `docs/planning/image-pinning-baseline.yml`
   ist leer, CI (`scripts/ci/check-image-pinning.sh`) verhindert neue Ausnahmen.
 
 ## Rollback-Modell
@@ -44,28 +45,46 @@
   muss vor dem Merge aktuell sein (Branch-Schutz „strict“).
 - Nach dem Merge lokal: `git pull`, dann `docker compose --profile cpu up -d <service>`.
 
-### n8n
+### n8n (automatisch, Tag `:2`)
 
-Gemäß [n8n-Doku „Update n8n“](https://docs.n8n.io/deploy/host-n8n/keep-n8n-running/update-n8n):
+`n8nio/n8n` und `n8nio/runners` nutzen den gleitenden Tag `:2` (neueste 2.x,
+nie v3). Der LaunchAgent `de.lupus.n8n-auto-update` startet täglich um 04:15
+`scripts/n8n-auto-update.sh` (verpasste Läufe holt macOS nach dem Aufwachen
+nach). Log: `~/Library/Logs/n8n-auto-update.log`, Ergebnis zusätzlich als
+macOS-Mitteilung.
 
-1. **Vor dem Update sichern:** Datenbank (`pg_dumpall`, siehe
-   [08_backup_and_recovery.md](../08_backup_and_recovery.md)) **und** die `.env`
-   mit `N8N_ENCRYPTION_KEY`. Ohne den Schlüssel sind Credentials nach einem
-   Restore unbrauchbar.
-2. **Gemeinsam updaten:** `n8nio/n8n` und `n8nio/runners` müssen exakt dieselbe
-   Version haben. Dependabot liefert beide in einem PR (Gruppe `n8n`); nie nur
-   eines der beiden Images anheben.
-3. **Runner-Konfiguration abgleichen:** `n8n/task-runners.json` ist eine Kopie von
-   `/etc/n8n-task-runners.json` aus dem Runner-Image mit erweiterter
-   `NODE_FUNCTION_ALLOW_BUILTIN`-Allowlist. Bei jedem Bump mit der Datei aus dem
-   neuen Image vergleichen:
-   `docker run --rm --entrypoint cat n8nio/runners:<version> /etc/n8n-task-runners.json | diff - n8n/task-runners.json`
-4. **Migrationen** laufen beim Start automatisch. Ein Downgrade auf das alte Image
-   macht sie **nicht** rückgängig: Rollback nur über `n8n db:revert` (vor dem
-   Image-Wechsel, im laufenden Container) oder Restore des Datenbank-Backups.
-5. **Major-Version 3.0** ist in Dependabot gesperrt (Breaking Changes, siehe
-   [v3.0-Breaking-Changes](https://docs.n8n.io/changelog/v30-breaking-changes)).
-   Vor dem Sprung die Workflows in `n8n-tool-workflows/` gegen die Liste prüfen.
+Ablauf des Skripts (Abbruch vor jeder Änderung, wenn eine Prüfung fehlschlägt):
+
+1. Compose-Dateien und Projekt aus dem Label des laufenden n8n-Containers
+   übernehmen (gleiche Overrides wie `start_services.py`); der ausgecheckte
+   Stand muss `:2` verwenden.
+2. `n8nio/n8n:2` und `n8nio/runners:2` ziehen. Weichen ihre Versionen
+   voneinander ab (Release noch nicht vollständig), passiert nichts bis zum
+   nächsten Lauf.
+3. `n8n/task-runners.json` gegen `/etc/n8n-task-runners.json` des neuen Images
+   abgleichen. Bei Abweichung wird die Image-Datei mit unserer
+   `NODE_FUNCTION_ALLOW_BUILTIN`-Allowlist übernommen; die Änderung im Repo
+   anschließend committen.
+4. `pg_dump` nach `backups/pre-n8n-update_<alt>_to_<neu>_<ts>.dump`
+   (die letzten 5 bleiben).
+5. Nur `n8n` und `n8n-runners` neu erstellen (`--no-deps`), dann Healthcheck
+   (`/healthz` und registrierter JS-Runner).
+
+Manuell auslösen: `./scripts/n8n-auto-update.sh` oder
+`launchctl kickstart gui/$(id -u)/de.lupus.n8n-auto-update`.
+Pausieren: `launchctl bootout gui/$(id -u)/de.lupus.n8n-auto-update`.
+
+**Rollback:** Migrationen macht ein älteres Image nicht rückgängig. Entweder
+`n8n db:revert` im laufenden Container (vor dem Image-Wechsel) oder Restore des
+Dumps, dann n8n und runners in `docker-compose.yml` vorübergehend auf die alte
+exakte Version setzen und den LaunchAgent pausieren.
+
+**`.env` sichern:** Ohne `N8N_ENCRYPTION_KEY` sind Credentials nach einem
+Restore unbrauchbar (siehe [08_backup_and_recovery.md](../08_backup_and_recovery.md)).
+
+**Major-Version 3.0** bleibt manuell (Breaking Changes, siehe
+[v3.0-Breaking-Changes](https://docs.n8n.io/changelog/v30-breaking-changes)).
+Vor dem Sprung die Workflows in `n8n-tool-workflows/` gegen die Liste prüfen.
 
 ## Custom-Image-Deployment ohne Repo-Cutover (Verfahren, 2026-10-25 durchgeführt)
 
