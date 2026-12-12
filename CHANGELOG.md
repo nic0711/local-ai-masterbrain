@@ -2,6 +2,14 @@
 
 Chronologische Änderungshistorie (neueste zuerst). Die README verweist nur hierher.
 
+### 2026-12 – Image-Updates nach CVE-Audit
+
+| Was | Details |
+|-----|---------|
+| **Supabase** | supavisor 2.10.4, studio 2026.12.07, realtime v2.190.10, storage-api v1.109.2, postgres-meta v0.100.1, edge-runtime v1.81.0, gotrue v2.199.0, postgrest v16.8, kong 3.9.5, imgproxy v4.0.27 (CRITICAL laut Trivy: supavisor 25 → 2, studio 10 → 2, realtime 4 → 0, storage-api 2 → 0). realtime und storage-api migrieren ihr Schema vorwärts |
+| **Übrige** | open-webui v0.14.0, grafana 13.4.0, qdrant v1.20.3, nginx 1.31, postgres 17.12-alpine (backup-cron), ollama 0.40.22, prometheus v3.17.0, blackbox-exporter v0.30.0, neo4j 2026.11.0 |
+| **Dependabot** | `open-pull-requests-limit` für Compose 2 → 5; die Supabase-Override-Datei erkennt Dependabot nicht (Dateiname) |
+
 ### 2026-12 – n8n automatisch auf neueste 2.x
 
 | Was | Details |

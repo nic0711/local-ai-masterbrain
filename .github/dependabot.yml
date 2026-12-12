@@ -90,7 +90,11 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 2
+    # 5 statt 2: bei 2 stauten sich Bumps (Stand 2026-12-12 lagen u. a.
+    # grafana, qdrant und nginx ohne PR zurueck). Dateien mit mehr als einem
+    # Punkt-Segment nach "compose" (docker-compose.override.public.supabase.yml)
+    # erkennt Dependabot nicht (FILENAME_REGEX im docker_compose-Fetcher).
+    open-pull-requests-limit: 5
     # n8nio/n8n und n8nio/runners stehen seit 2026-12 mit Digest in .env und
     # werden lokal von scripts/n8n-auto-update.sh aktualisiert; die
     # ignore-Regel bleibt als Absicherung gegen einen Major-Sprung auf 3.x.
