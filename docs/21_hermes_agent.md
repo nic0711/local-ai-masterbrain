@@ -76,34 +76,33 @@ sudo sh -c 'echo "127.0.0.1 agent.brain.local" >> /etc/hosts'
 
 ### Modell anpassen
 
-Hermes liest ausschließlich `/opt/data/config.yaml` (Volume `hermes_data`); eine `cli-config.yaml` unter `/opt/data` wird ignoriert.
+Hermes liest `/opt/data/config.yaml` (Volume `hermes_data`) plus den Managed Scope `/etc/hermes` (siehe unten); eine `cli-config.yaml` unter `/opt/data` wird ignoriert.
 
-**Einrichtungsphase (aktuell):** Die Datei liegt beschreibbar im Volume, Änderungen über Dashboard, `hermes setup` oder `hermes config set` wirken direkt. `hermes-config/config.yaml` im Repo ist der gehärtete Ausgangsstand (wurde ins Volume kopiert). Nach jeder Änderung prüfen, dass das Modell lokal geblieben ist:
+**Zwei Ebenen:**
+- `hermes-managed/` (Repo) ist read-only als `/etc/hermes` eingebunden (Hermes *Managed Scope*). `config.yaml` und `.env` dort werden blattweise **über** die Volume-Konfig gelegt, Listen komplett ersetzt; die `.env` wird zuletzt und mit Vorrang geladen. Weder Agent noch Dashboard oder `hermes config set` können diese Werte ändern. Festgeschrieben: Modell-Anbieter und Endpunkt (lokales Ollama), alle `auxiliary`-Hilfsaufgaben, Teams-Toolsets und -Admins, `TEAMS_ALLOW_ALL_USERS=false`, `GATEWAY_ALLOW_ALL_USERS=false`.
+- `/opt/data/config.yaml` (Volume) bleibt für die Einrichtung beschreibbar (Dashboard, `hermes setup`, `hermes config set`). `hermes-config/config.yaml` im Repo ist der Ausgangsstand.
+
+Änderungen an `hermes-managed/` nur im Repo, danach `docker restart hermes-gateway hermes-dashboard`. Wirksamen Stand prüfen:
 
 ```bash
-docker exec hermes-gateway sed -n '/^model:/,/^[a-z]/p' /opt/data/config.yaml
+docker exec -u hermes hermes-gateway sh -c 'cd /opt/hermes && python3 -c "from hermes_cli.config import load_config as l; c=l(); print(c[\"model\"], c[\"platform_toolsets\"][\"teams\"])"'
 ```
 
-**Festschreiben (nach Abschluss der Einrichtung):** Volume-Stand ins Repo übernehmen (`docker exec hermes-gateway cat /opt/data/config.yaml > hermes-config/config.yaml`), Modell prüfen, in `docker-compose.yml` die auskommentierte Zeile `./hermes-config/config.yaml:/opt/data/config.yaml:ro` bei `hermes-gateway` und `hermes-dashboard` aktivieren, Container neu erstellen. Danach Änderungen nur noch im Repo.
+**Optional festschreiben:** Volume-Stand ins Repo übernehmen (`docker exec hermes-gateway cat /opt/data/config.yaml > hermes-config/config.yaml`) und in `docker-compose.yml` die auskommentierte Zeile `./hermes-config/config.yaml:/opt/data/config.yaml:ro` bei `hermes-gateway` und `hermes-dashboard` aktivieren. Für die Sicherheit nicht mehr nötig, da die kritischen Schlüssel im Managed Scope liegen.
 
-Modell-Abschnitt (Repo-Stand):
+Das Modell (`model.default`, z. B. `gemma4:12b-mlx`) bleibt einstellbar. Prüfen: `ollama show <modell>` → `capabilities` enthält `tools`.
 
-```yaml
-model:
-  provider: ollama                              # lokal; "ollama-cloud" wäre Cloud
-  base_url: http://host.docker.internal:11434/v1
-  default: gemma4:12b-mlx                       # muss in Ollama installiert sein und Tools können
-```
+### Hilfsaufgaben (auxiliary)
 
-Prüfen: `ollama show <modell>` → `capabilities` enthält `tools`. Das Modell muss lokal bleiben: Hermes hat beide Obsidian-Vaults eingebunden.
+Bei `provider: auto` fällt Hermes bei Fehlern des lokalen Modells auf OpenRouter, Nous und API-Key-Anbieter zurück. Deshalb ist jede Aufgabe auf `provider: custom` mit `base_url: http://host.docker.internal:11434/v1` gesetzt (leeres `model` = `model.default`); `free_only: true` deckt nicht aufgeführte Aufgaben ab. `provider: main` oder `ollama` funktionieren im Auxiliary-Pfad nicht (verlangen einen `*_API_KEY`).
 
 ### Teams-Einschränkungen
 
-In `hermes-config/config.yaml`:
-- `platform_toolsets.teams`: nur `file`, `memory`, `todo`, `clarify`, `session_search` – kein Terminal, keine Code-Ausführung, kein Web/Browser (Schutz gegen Prompt Injection aus Vault- oder Web-Inhalten).
+In `hermes-managed/config.yaml`:
+- `platform_toolsets.teams`: nur `memory`, `todo`, `clarify`, `session_search` – kein Terminal, keine Code-Ausführung, kein Web/Browser, kein `file` (würde beide Vaults inkl. `/vault-medizin` erreichen), keine `skills`.
 - `platforms.teams.extra.allow_admin_from`: Teams-IDs (AAD Object ID) mit Zugriff auf alle Slash-Befehle (u. a. `/model`). Eine leere Liste schaltet die Sperre ab, daher steht dort ein Platzhalter, bis die eigene ID eingetragen ist. Übrige User dürfen nur `help`, `status`, `whoami`; die eigene ID zeigt `/whoami`.
 
-Nach Änderungen: `docker compose restart hermes-gateway hermes-dashboard`
+Zugriff nur mit Allowlist: `TEAMS_ALLOWED_USERS` (Stack-`.env`). Ohne Eintrag lehnt Hermes alle Absender ab; die Freigabe für alle ist im Managed Scope gesperrt.
 
 ## Microsoft Teams Gateway
 
