@@ -729,6 +729,9 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - hermes_data:/opt/data
+      # Managed Scope: sicherheitsrelevante Schluessel (Modell-Anbieter, auxiliary,
+      # Teams-Toolsets/-Admins, ALLOW_ALL_USERS=false) unveraenderlich ueber der Konfig.
+      - ./hermes-managed:/etc/hermes:ro
       # Hermes-Konfiguration liegt derzeit beschreibbar im Volume (/opt/data/config.yaml),
       # solange Hermes noch eingerichtet wird. Danach festschreiben: Volume-Stand nach
       # hermes-config/config.yaml uebernehmen, Modell = lokales Ollama pruefen, Zeile aktivieren.
@@ -790,6 +793,9 @@ services:
       - 9119/tcp
     volumes:
       - hermes_data:/opt/data
+      # Managed Scope: sicherheitsrelevante Schluessel (Modell-Anbieter, auxiliary,
+      # Teams-Toolsets/-Admins, ALLOW_ALL_USERS=false) unveraenderlich ueber der Konfig.
+      - ./hermes-managed:/etc/hermes:ro
       # Hermes-Konfiguration liegt derzeit beschreibbar im Volume (/opt/data/config.yaml),
       # solange Hermes noch eingerichtet wird. Danach festschreiben: Volume-Stand nach
       # hermes-config/config.yaml uebernehmen, Modell = lokales Ollama pruefen, Zeile aktivieren.
