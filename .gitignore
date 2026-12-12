@@ -16,6 +16,8 @@ CLAUDE.md
 
 # Ignoriere die zentrale .env-Datei, die alle Secrets enthält.
 .env
+# Ausnahme: Hermes Managed Scope, enthaelt keine Secrets
+!hermes-managed/.env
 
 # Ignoriere die dynamisch generierte Dashboard-Konfiguration, da sie Secrets enthalten kann.
 dashboard/config.js
