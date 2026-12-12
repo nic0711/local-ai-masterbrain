@@ -171,23 +171,35 @@ Für eine echte Tool-Anbindung (z. B. Hermes soll Qdrant/Neo4j abfragen oder Erg
 ## Image-Build und CVE-Pins (Overlay)
 
 Das Image entsteht in zwei Stufen: `hermes-base` baut den unveränderten Upstream-Stand aus `hermes-agent/`,
-`hermes-gateway` legt darüber `hermes-overlay/Dockerfile` und hebt einzelne Python-Pakete mit behebbaren CVEs an
-(aktuell `Pillow==13.0.0`, `PyJWT==2.14.0`). Das Submodule bleibt dadurch unverändert. Neu bauen:
+`hermes-gateway` legt darüber `hermes-overlay/` und spielt Debian-Sicherheitsupdates ein. Python-Pakete mit
+behebbaren CVEs stehen als Mindestversionen in `hermes-overlay/pins.txt`; `apply-pins.py` hebt nur an, wenn die
+installierte Version älter ist (kein Downgrade bei Hermes-Updates, das Build-Log zeigt, welche Pins greifen).
 
-```bash
-python3 start_services.py --profile none --rebuild   # baut auch hermes-gateway
-```
+## Updates (automatisch)
 
-Nach einem Submodule-Update prüfen, ob die Overlay-Pins noch nötig sind oder dem Upstream-Pin widersprechen
-(`scripts/scan-running.sh`). Das Vorgängerimage bleibt als `hermes-agent:prev-*` lokal erhalten.
+`scripts/hermes-auto-update.sh`, LaunchAgent `de.lupus.hermes-auto-update` täglich 04:45,
+Log `~/Library/Logs/hermes-auto-update.log`, Ergebnis als macOS-Mitteilung. Ablauf (Abbruch vor jeder
+Änderung am laufenden Stack, wenn eine Prüfung fehlschlägt):
 
-## Submodul aktualisieren
+1. Kandidat: neuestes stabiles GitHub-Release von `NousResearch/hermes-agent` (keine Canary/Pre-Releases),
+   seit mindestens 3 Tagen veröffentlicht (`HERMES_UPDATE_MIN_AGE_DAYS`). Tag-Commit muss auf upstream `main` liegen.
+   Major-Sprünge (z. B. v1 → v2) werden nur gemeldet.
+2. Schutz-Merkmale im neuen Quellstand: Managed Scope (`/etc/hermes`), `auxiliary.free_only`,
+   `TEAMS_ALLOW_ALL_USERS`. Fehlt eines, bricht das Update ab, statt Hermes ohne Härtung zu starten.
+3. Build aus `git archive` des Tags (Submodul-Arbeitsbaum bleibt unberührt), Overlay darüber,
+   Image-Label `de.lupus.hermes.version`.
+4. CVE-Gate: Trivy, neue CRITICAL-Funde gegenüber dem laufenden Image brechen ab.
+5. Ausrollen (`hermes-gateway`, `hermes-dashboard`), Vorgänger als `hermes-agent:local-prev`.
+   Rauchtest: Container stabil, Managed Scope wirksam (Teams-Toolsets, Modell, auxiliary, `ALLOW_ALL=false`),
+   lokale Hilfsaufgabe (wenn Ollama läuft), Dashboard. Scheitert er, automatischer Rollback.
+6. Submodul-Arbeitsbaum auf den Tag, Submodul-Bump als PR `chore/hermes-<tag>` (git-Plumbing, kein
+   Branch-Wechsel im Checkout). PR mergen, damit Repo und laufender Stand übereinstimmen.
 
-```bash
-cd hermes-agent
-git fetch --depth 1 origin main
-git checkout origin/main
-cd ..
-git add hermes-agent
-git commit -m "chore: hermes-agent submodule update"
-```
+Manuell auslösen: `./scripts/hermes-auto-update.sh` oder `launchctl kickstart gui/$(id -u)/de.lupus.hermes-auto-update`.
+Bestimmtes Release (ohne Karenzzeit, auch Major): `HERMES_UPDATE_TARGET=v1.0.2 ./scripts/hermes-auto-update.sh`.
+Pausieren: `launchctl bootout gui/$(id -u)/de.lupus.hermes-auto-update`.
+
+**Rollback von Hand:** `docker tag hermes-agent:local-prev hermes-agent:local`, dann
+`docker compose -p localai --profile optional up -d --no-deps --no-build hermes-gateway hermes-dashboard`
+(mit denselben `-f`-Dateien wie beim Start). Hermes migriert `/opt/data/config.yaml` beim Start
+(`_config_version`); vor großen Sprüngen das Volume sichern.

@@ -89,6 +89,12 @@ Restore unbrauchbar (siehe [08_backup_and_recovery.md](../08_backup_and_recovery
 [v3.0-Breaking-Changes](https://docs.n8n.io/changelog/v30-breaking-changes)).
 Vor dem Sprung die Workflows in `n8n-tool-workflows/` gegen die Liste prüfen.
 
+### Hermes Agent (automatisch)
+
+`scripts/hermes-auto-update.sh` (LaunchAgent `de.lupus.hermes-auto-update`, 04:45): stabile Releases nach
+3 Tagen Karenzzeit, Prüfung der Schutz-Merkmale, Build aus dem Tag, Trivy-CVE-Gate, Rauchtest mit automatischem
+Rollback, Submodul-Bump als PR. Details: [21_hermes_agent.md](../21_hermes_agent.md#updates-automatisch).
+
 ## Custom-Image-Deployment ohne Repo-Cutover (Verfahren, 2026-10-25 durchgeführt)
 
 Für `auth-gateway`, `python-nlp-service`, `ocr-service` und `tts-service` (Compose-Projekt `localai`,
