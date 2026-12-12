@@ -60,3 +60,13 @@ platforms:
       group_allow_admin_from: [teams-admin-id-noch-nicht-gesetzt]
       user_allowed_commands: [help, status, whoami]
       group_user_allowed_commands: [help, status, whoami]
+
+# Kein Code zur Laufzeit nachladen: Hermes v1 installiert sonst beim Start
+# Standard-Plugins von GitHub (u. a. Mobile-App-Connector mit Push-Relay und
+# Zugriff auf Kalender/Health/Kontakte/Standort) und pip-Abhaengigkeiten bei
+# Bedarf - vorbei an Karenzzeit und CVE-Gate (scripts/hermes-auto-update.sh).
+# Benoetigte Pakete gehoeren ins Overlay-Image.
+security:
+  allow_lazy_installs: false
+plugins:
+  enabled: []
