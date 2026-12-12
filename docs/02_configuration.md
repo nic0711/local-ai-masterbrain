@@ -23,6 +23,7 @@ Supabase `ANON_KEY` und `SERVICE_ROLE_KEY` über den offiziellen Generator:
 |---|---|
 | `N8N_ENCRYPTION_KEY` | Verschlüsselt gespeicherte Credentials (`openssl rand -hex 32`) |
 | `N8N_USER_MANAGEMENT_JWT_SECRET` | JWT-Secret für n8n User Management |
+| `N8N_IMAGE`, `N8N_RUNNERS_IMAGE` | n8n-Images mit Version und Digest (gleiche Version). Werden von `scripts/n8n-auto-update.sh` gepflegt, siehe [Handbuch 04](handbook/04-updates-und-rollback.md) |
 | `N8N_RUNNERS_AUTH_TOKEN` | Gemeinsames Secret von n8n und dem Task-Runner-Sidecar `n8n-runners` (`openssl rand -hex 32`). Fehlt es, bricht `docker compose` mit einer Meldung ab |
 
 > **Achtung:** Ohne `N8N_ENCRYPTION_KEY` sind gespeicherte n8n-Credentials nach einem Restore unbrauchbar. Die `.env` getrennt und sicher sichern (siehe [08_backup_and_recovery.md](08_backup_and_recovery.md)).

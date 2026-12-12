@@ -17,13 +17,12 @@ volumes:
   prometheus_data:
 
 x-n8n: &service-n8n
-  # Gleitender Major-Tag :2 (Ausnahme von ADR 0007): immer die neueste
-  # 2.x-Version, nie v3.0 (Breaking Changes, entfernte Legacy-Nodes und
-  # AI Agent v1, https://docs.n8n.io/changelog/v30-breaking-changes).
-  # Aktualisiert wird nachts durch scripts/n8n-auto-update.sh (pg_dump,
-  # Versionsgleichheit mit n8n-runners, Abgleich task-runners.json).
-  # n8nio/n8n und n8nio/runners muessen immer denselben Tag tragen.
-  image: n8nio/n8n:2
+  # Version + Digest stehen in .env (N8N_IMAGE) und werden nachts von
+  # scripts/n8n-auto-update.sh auf die neueste 2.x gesetzt (Ausnahme von
+  # ADR 0007): Karenzzeit, Digest-Pinning, CVE-Gate, pg_dump, Healthcheck.
+  # Nie v3.0 (Breaking Changes, https://docs.n8n.io/changelog/v30-breaking-changes).
+  # N8N_IMAGE und N8N_RUNNERS_IMAGE muessen dieselbe Version tragen.
+  image: ${N8N_IMAGE:?N8N_IMAGE fehlt in .env, siehe .env.example}
   environment:
     - DB_TYPE=postgresdb
     - DB_POSTGRESDB_HOST=db
@@ -248,7 +247,7 @@ services:
           memory: 256M
 
   # Externer Task-Runner fuer Code-Nodes (JS + Python). Version muss exakt
-  # der von n8nio/n8n entsprechen (beide :2, Pruefung in
+  # der von n8nio/n8n entsprechen (N8N_RUNNERS_IMAGE in .env, gesetzt von
   # scripts/n8n-auto-update.sh).
   # NODE_FUNCTION_ALLOW_BUILTIN ist im Image per env-overrides fest auf
   # "crypto" gesetzt und per Env nicht aenderbar - die osTicket-Workflows
@@ -256,7 +255,7 @@ services:
   # Allowlist. scripts/n8n-auto-update.sh gleicht sie vor jedem Update gegen
   # /etc/n8n-task-runners.json des neuen Images ab.
   n8n-runners:
-    image: n8nio/runners:2
+    image: ${N8N_RUNNERS_IMAGE:?N8N_RUNNERS_IMAGE fehlt in .env, siehe .env.example}
     container_name: n8n-runners
     restart: unless-stopped
     environment:
