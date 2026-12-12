@@ -729,7 +729,8 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - hermes_data:/opt/data
-      - ./hermes-config/cli-config.yaml:/opt/data/cli-config.yaml:ro
+      # Wirksame Hermes-Konfiguration, read-only: Modell bleibt lokal, Teams eingeschraenkt
+      - ./hermes-config/config.yaml:/opt/data/config.yaml:ro
       # Obsidian-Vault: lesend komplett, schreibend nur Agenten-Eingang + Ideen.
       # Host-Pfad aus OBSIDIAN_VAULT_HOST_PATH; fehlt er, startet nur hermes-gateway nicht.
       - type: bind
@@ -787,7 +788,8 @@ services:
       - 9119/tcp
     volumes:
       - hermes_data:/opt/data
-      - ./hermes-config/cli-config.yaml:/opt/data/cli-config.yaml:ro
+      # Wirksame Hermes-Konfiguration, read-only: Modell bleibt lokal, Teams eingeschraenkt
+      - ./hermes-config/config.yaml:/opt/data/config.yaml:ro
     environment:
       - HERMES_UID=${HERMES_UID:-1000}
       - HERMES_GID=${HERMES_GID:-1000}
