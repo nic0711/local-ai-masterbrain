@@ -76,7 +76,17 @@ sudo sh -c 'echo "127.0.0.1 agent.brain.local" >> /etc/hosts'
 
 ### Modell anpassen
 
-`hermes-config/config.yaml` bearbeiten (im Repo, read-only als `/opt/data/config.yaml` eingebunden – das ist die Datei, die Hermes tatsächlich liest; eine `cli-config.yaml` unter `/opt/data` wird ignoriert):
+Hermes liest ausschließlich `/opt/data/config.yaml` (Volume `hermes_data`); eine `cli-config.yaml` unter `/opt/data` wird ignoriert.
+
+**Einrichtungsphase (aktuell):** Die Datei liegt beschreibbar im Volume, Änderungen über Dashboard, `hermes setup` oder `hermes config set` wirken direkt. `hermes-config/config.yaml` im Repo ist der gehärtete Ausgangsstand (wurde ins Volume kopiert). Nach jeder Änderung prüfen, dass das Modell lokal geblieben ist:
+
+```bash
+docker exec hermes-gateway sed -n '/^model:/,/^[a-z]/p' /opt/data/config.yaml
+```
+
+**Festschreiben (nach Abschluss der Einrichtung):** Volume-Stand ins Repo übernehmen (`docker exec hermes-gateway cat /opt/data/config.yaml > hermes-config/config.yaml`), Modell prüfen, in `docker-compose.yml` die auskommentierte Zeile `./hermes-config/config.yaml:/opt/data/config.yaml:ro` bei `hermes-gateway` und `hermes-dashboard` aktivieren, Container neu erstellen. Danach Änderungen nur noch im Repo.
+
+Modell-Abschnitt (Repo-Stand):
 
 ```yaml
 model:

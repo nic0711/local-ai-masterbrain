@@ -729,8 +729,10 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - hermes_data:/opt/data
-      # Wirksame Hermes-Konfiguration, read-only: Modell bleibt lokal, Teams eingeschraenkt
-      - ./hermes-config/config.yaml:/opt/data/config.yaml:ro
+      # Hermes-Konfiguration liegt derzeit beschreibbar im Volume (/opt/data/config.yaml),
+      # solange Hermes noch eingerichtet wird. Danach festschreiben: Volume-Stand nach
+      # hermes-config/config.yaml uebernehmen, Modell = lokales Ollama pruefen, Zeile aktivieren.
+      # - ./hermes-config/config.yaml:/opt/data/config.yaml:ro
       # Obsidian-Vault: lesend komplett, schreibend nur Agenten-Eingang + Ideen.
       # Host-Pfad aus OBSIDIAN_VAULT_HOST_PATH; fehlt er, startet nur hermes-gateway nicht.
       - type: bind
@@ -788,8 +790,10 @@ services:
       - 9119/tcp
     volumes:
       - hermes_data:/opt/data
-      # Wirksame Hermes-Konfiguration, read-only: Modell bleibt lokal, Teams eingeschraenkt
-      - ./hermes-config/config.yaml:/opt/data/config.yaml:ro
+      # Hermes-Konfiguration liegt derzeit beschreibbar im Volume (/opt/data/config.yaml),
+      # solange Hermes noch eingerichtet wird. Danach festschreiben: Volume-Stand nach
+      # hermes-config/config.yaml uebernehmen, Modell = lokales Ollama pruefen, Zeile aktivieren.
+      # - ./hermes-config/config.yaml:/opt/data/config.yaml:ro
     environment:
       - HERMES_UID=${HERMES_UID:-1000}
       - HERMES_GID=${HERMES_GID:-1000}

@@ -1,5 +1,5 @@
-# Hermes Agent – wirksame Konfiguration (read-only als /opt/data/config.yaml eingebunden).
-# Aenderungen hier, dann: docker compose -p localai restart hermes-gateway hermes-dashboard
+# Hermes Agent – gehaerteter Konfigurationsstand (Modell lokal, Teams eingeschraenkt).
+# Aktuell Vorlage (ins Volume kopiert); nach Einrichtung read-only einbinden, siehe docs/21_hermes_agent.md.
 model:
   # Nur lokales Ollama: Hermes sieht beide Vaults, Inhalte duerfen nicht in die Cloud.
   # "ollama" = lokaler OpenAI-kompatibler Endpunkt ("ollama-cloud" waere Cloud).
