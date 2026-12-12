@@ -730,9 +730,33 @@ services:
     volumes:
       - hermes_data:/opt/data
       - ./hermes-config/cli-config.yaml:/opt/data/cli-config.yaml:ro
+      # Obsidian-Vault: lesend komplett, schreibend nur Agenten-Eingang + Ideen.
+      # Host-Pfad aus OBSIDIAN_VAULT_HOST_PATH; fehlt er, startet nur hermes-gateway nicht.
+      - type: bind
+        source: ${OBSIDIAN_VAULT_HOST_PATH:-/obsidian-vault-not-configured}
+        target: /vault
+        read_only: true
+        bind: { create_host_path: false }
+      - type: bind
+        source: ${OBSIDIAN_VAULT_HOST_PATH:-/obsidian-vault-not-configured}/00_Inbox/_Agenten
+        target: /vault/00_Inbox/_Agenten
+        bind: { create_host_path: false }
+      - type: bind
+        source: ${OBSIDIAN_VAULT_HOST_PATH:-/obsidian-vault-not-configured}/40_Ideen
+        target: /vault/40_Ideen
+        bind: { create_host_path: false }
+      # Zweiter Vault (geteilt): nur lesend. Achtung: Hermes-Modell muss lokal bleiben (Ollama),
+      # sonst gehen Inhalte in die Cloud.
+      - type: bind
+        source: ${MEDIZIN_VAULT_HOST_PATH:-/medizin-vault-not-configured}
+        target: /vault-medizin
+        read_only: true
+        bind: { create_host_path: false }
     environment:
       - HERMES_UID=${HERMES_UID:-1000}
       - HERMES_GID=${HERMES_GID:-1000}
+      - OBSIDIAN_VAULT_PATH=/vault
+      - MEDIZIN_VAULT_PATH=/vault-medizin
       - TEAMS_CLIENT_ID=${TEAMS_CLIENT_ID:-}
       - TEAMS_CLIENT_SECRET=${TEAMS_CLIENT_SECRET:-}
       - TEAMS_TENANT_ID=${TEAMS_TENANT_ID:-}

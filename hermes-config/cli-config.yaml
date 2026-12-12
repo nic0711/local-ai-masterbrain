@@ -12,6 +12,8 @@ model:
 
 terminal:
   backend: "local"
+  # Obsidian-Vault als Arbeitsverzeichnis: Hermes lädt /vault/AGENTS.md (Agenten-Protokoll)
+  cwd: "/vault"
   timeout: 60
 
 compression:

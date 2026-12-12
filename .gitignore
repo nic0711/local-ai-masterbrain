@@ -5,6 +5,7 @@
 # Claude Code interne Daten (Pläne, Commands, Memory, Konfiguration)
 .claude/
 .remember/
+session-log/
 CLAUDE.md
 **/CLAUDE.md
 */.claude/
