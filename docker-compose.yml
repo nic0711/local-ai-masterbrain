@@ -56,7 +56,7 @@ x-n8n: &service-n8n
       max-file: "3"
 
 x-ollama: &service-ollama
-  image: ollama/ollama:0.40.18
+  image: ollama/ollama:0.40.22
   container_name: ollama
   restart: unless-stopped
   expose:
@@ -70,7 +70,7 @@ x-ollama: &service-ollama
     - ollama_storage:/root/.ollama
 
 x-init-ollama: &init-ollama
-  image: ollama/ollama:0.40.18
+  image: ollama/ollama:0.40.22
   container_name: ollama-pull-llama
   volumes:
     - ollama_storage:/root/.ollama
@@ -81,7 +81,7 @@ x-init-ollama: &init-ollama
 
 services:
   open-webui:
-    image: ghcr.io/open-webui/open-webui:v0.13.5
+    image: ghcr.io/open-webui/open-webui:v0.14.0
     restart: unless-stopped
     container_name: open-webui
     expose:
@@ -279,7 +279,7 @@ services:
         max-file: "3"
 
   qdrant:
-    image: qdrant/qdrant:v1.20.2
+    image: qdrant/qdrant:v1.20.3
     container_name: qdrant
     restart: unless-stopped
     expose:
@@ -300,7 +300,7 @@ services:
         max-file: "3"
 
   grafana:
-    image: grafana/grafana:13.3.2
+    image: grafana/grafana:13.4.0
     container_name: grafana
     restart: unless-stopped
     expose:
@@ -349,7 +349,7 @@ services:
         max-file: "3"
 
   neo4j:
-    image: neo4j:2026.10.2
+    image: neo4j:2026.11.0
     container_name: neo4j
     profiles: [optional]
     volumes:
@@ -543,7 +543,7 @@ services:
   ollama-gpu-amd:
     profiles: ["ollama-docker"]
     <<: *service-ollama
-    image: ollama/ollama:0.40.18-rocm
+    image: ollama/ollama:0.40.22-rocm
     devices:
       - "/dev/kfd"
       - "/dev/dri"
@@ -563,13 +563,13 @@ services:
   ollama-pull-llama-gpu-amd:
     profiles: ["ollama-docker"]
     <<: *init-ollama
-    image: ollama/ollama:0.40.18-rocm
+    image: ollama/ollama:0.40.22-rocm
     depends_on:
      - ollama-gpu-amd
 
   dashboard:
     container_name: dashboard-ui
-    image: nginx:1.30-alpine
+    image: nginx:1.31-alpine
     restart: unless-stopped
     volumes:
       - ./dashboard:/usr/share/nginx/html:rw
@@ -635,7 +635,7 @@ services:
   # DB-Dumps. Postgres-Client-Image, weil backup.sh pg_dump braucht; pg_dump
   # muss >= Server-Major sein (17 deckt PG15 und das spaetere PG17 ab).
   backup-cron:
-    image: postgres:17.6-alpine
+    image: postgres:17.12-alpine
     container_name: backup-cron
     restart: unless-stopped
     volumes:
@@ -790,7 +790,7 @@ services:
   # Starten: docker compose --profile monitoring up -d
   # (oder Dashboard-Macro "Monitoring starten")
   prometheus:
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.17.0
     container_name: prometheus
     restart: unless-stopped
     profiles: [monitoring]
@@ -894,7 +894,7 @@ services:
   # + Scrape-Jobs in prometheus/prometheus.yml). Image mit Digest gepinnt, siehe
   # scripts/ci/check-image-pinning.sh.
   blackbox-exporter:
-    image: prom/blackbox-exporter:v0.29.1@sha256:ea1c7aa3ef3f307cd03e85f34abb604478ccb90b567fc690da0cd9776da76b13
+    image: prom/blackbox-exporter:v0.30.0@sha256:a4b19cef2800d1ab47dd77f7feb9cd9295d45419b0354339f45c912358b5286e
     container_name: blackbox-exporter
     restart: unless-stopped
     profiles: [monitoring]

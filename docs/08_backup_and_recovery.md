@@ -68,7 +68,7 @@ BACKUP_INTERVAL_H=24    # Standard: alle 24 Stunden
 ```
 
 **Wie es funktioniert:**
-- `backup-cron` läuft auf `postgres:17.6-alpine` (bringt `pg_dump` mit, kein Docker-Socket nötig) und verbindet sich über das Compose-Netz mit `db`
+- `backup-cron` läuft auf `postgres:17.12-alpine` (bringt `pg_dump` mit, kein Docker-Socket nötig) und verbindet sich über das Compose-Netz mit `db`
 - Prüft alle 30 Sekunden auf Trigger-Datei oder abgelaufenes Intervall
 - Schreibt Status in `/opt/backups/.backup_status` → Dashboard liest ihn
 - Restore-Trigger via `/opt/backups/.restore` (gesetzt durch Dashboard-Button)

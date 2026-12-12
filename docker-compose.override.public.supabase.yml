@@ -1,13 +1,13 @@
 services:
   # Kong: ports nicht nach außen, 2 Worker reichen für lokalen Betrieb (default: 8)
   kong:
-    image: kong/kong:3.9.4
+    image: kong/kong:3.9.5
     ports: !reset null
     environment:
       KONG_NGINX_WORKER_PROCESSES: "2"
 
   supavisor:
-    image: supabase/supavisor:2.9.13
+    image: supabase/supavisor:2.10.4
     ports: !reset null
 
   # Daten-Volume ist PG15-initialisiert; Image auf 15.x pinnen bis Migration durchgeführt wird.
@@ -20,7 +20,7 @@ services:
 
   # TOTP / MFA für GoTrue aktivieren
   auth:
-    image: supabase/gotrue:v2.197.0
+    image: supabase/gotrue:v2.199.0
     environment:
       GOTRUE_MFA_ENABLED: "true"
       GOTRUE_MFA_TOTP_ENABLED: "true"
@@ -31,25 +31,25 @@ services:
   # (docker/docker-compose.yml, master 2026-10-22) getestete Kombination.
   # Fuer Kong/supavisor/auth siehe oben. Submodule bleibt unveraendert.
   studio:
-    image: supabase/studio:2026.10.26-sha-478bd88
+    image: supabase/studio:2026.12.07-sha-9140cc7
   rest:
-    image: postgrest/postgrest:v16.5
+    image: postgrest/postgrest:v16.8
   realtime:
-    image: supabase/realtime:v2.143.3
+    image: supabase/realtime:v2.190.10
   # Storage-Daten als benanntes Volume: der Bind-Mount ./volumes/storage liegt auf
   # dem macOS-Host und unterstuetzt keine xattr (file-Backend -> Upload 500 ENOTSUP).
   storage:
-    image: supabase/storage-api:v1.84.23
+    image: supabase/storage-api:v1.109.2
     volumes:
       - supabase_storage_data:/var/lib/storage
   imgproxy:
-    image: darthsim/imgproxy:v4.0.19
+    image: darthsim/imgproxy:v4.0.27
     volumes:
       - supabase_storage_data:/var/lib/storage
   meta:
-    image: supabase/postgres-meta:v0.100.0
+    image: supabase/postgres-meta:v0.100.1
   functions:
-    image: supabase/edge-runtime:v1.77.8
+    image: supabase/edge-runtime:v1.81.0
 
 volumes:
   supabase_storage_data:
