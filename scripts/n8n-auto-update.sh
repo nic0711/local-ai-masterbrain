@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# Aktualisiert n8n und n8n-runners automatisch auf die neueste 2.x-Version.
+# Aktualisiert n8n und n8n-runners automatisch auf die neueste stabile Version der
+# Linie N8N_UPDATE_MAJOR (Standard 3).
 # Laeuft per LaunchAgent (de.lupus.n8n-auto-update) oder manuell.
 #
 # Sicherheitskontrollen (jede bricht ab, bevor am Stack etwas geaendert wird):
 #   1. Karenzzeit: nur Versionen, deren Tags fuer n8n UND runners seit
 #      MIN_AGE_DAYS auf Docker Hub liegen (kompromittierte Releases werden
-#      meist vorher entdeckt und zurueckgezogen)
+#      meist vorher entdeckt und zurueckgezogen). Nur Stable-Kanal: nichts,
+#      was neuer ist als der Tag `stable` (3.7.x = `next`/`beta` bleibt aussen vor).
+#      N8N_UPDATE_TARGET=<x.y.z> waehlt eine Version fest und ueberspringt die Karenzzeit.
 #   2. Digest-Pinning: Version + Index-Digest aus Docker Hub landen in .env
 #      (N8N_IMAGE, N8N_RUNNERS_IMAGE), Pull und Start nur per Digest
 #   3. CVE-Gate: Trivy; neue CRITICAL-Funde gegenueber dem laufenden Image -> Abbruch
@@ -19,6 +22,8 @@ ENV_FILE="$REPO_DIR/.env"
 RUNNER_CONFIG="$REPO_DIR/n8n/task-runners.json"
 LOCK_DIR="${TMPDIR:-/tmp}/n8n-auto-update.lock"
 MIN_AGE_DAYS="${N8N_UPDATE_MIN_AGE_DAYS:-3}"
+MAJOR="${N8N_UPDATE_MAJOR:-3}"   # Major-Spruenge (z. B. 4.0) bewusst manuell: Wert erst nach Pruefung anheben
+TARGET="${N8N_UPDATE_TARGET:-}"
 KEEP_DUMPS=5
 TRIVY_IMAGE="aquasec/trivy@sha256:7cced7cae583819fc7806d4cbc0dbbc7cad18b99f7d3e235192e6da8c091045c"
 
@@ -37,6 +42,8 @@ trap 'rmdir "$LOCK_DIR"; rm -rf "$tmp"' EXIT
 docker info >/dev/null 2>&1 || { log "Docker laeuft nicht, nichts zu tun."; exit 0; }
 docker inspect n8n >/dev/null 2>&1 || { log "Container n8n existiert nicht, nichts zu tun."; exit 0; }
 [[ "$MIN_AGE_DAYS" =~ ^[0-9]+$ ]] || { log "N8N_UPDATE_MIN_AGE_DAYS ungueltig."; exit 1; }
+[[ "$MAJOR" =~ ^[0-9]+$ ]] || { log "N8N_UPDATE_MAJOR ungueltig."; exit 1; }
+[[ -z "$TARGET" || "$TARGET" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { log "N8N_UPDATE_TARGET ungueltig."; exit 1; }
 
 # Compose-Dateien und Projekt exakt wie beim letzten Start (start_services.py)
 compose_files="$(docker inspect n8n --format '{{index .Config.Labels "com.docker.compose.project.config_files"}}')"
@@ -57,32 +64,55 @@ for v in "$current" "$current_runners"; do
   [[ "$v" =~ $semver ]] || { log "Ungueltiges Versionslabel '$v' im laufenden Container, Abbruch."; exit 1; }
 done
 
-# Neueste 2.x-Version, die fuer beide Repos lange genug veroeffentlicht ist
-candidate="$(python3 - "$MIN_AGE_DAYS" <<'PY'
-import json, re, sys, urllib.request
+# Neueste stabile Version der Linie $MAJOR, die fuer beide Repos lange genug veroeffentlicht ist.
+# Docker Hub ist nachts nach dem Aufwachen oft noch nicht erreichbar: bis ~6 Minuten wiederholen.
+candidate="$(python3 - "$MIN_AGE_DAYS" "$MAJOR" "$TARGET" <<'PY'
+import json, re, sys, time, urllib.request
 from datetime import datetime, timedelta, timezone
-cutoff = datetime.now(timezone.utc) - timedelta(days=int(sys.argv[1]))
+min_age, major, target = int(sys.argv[1]), sys.argv[2], sys.argv[3]
+cutoff = datetime.now(timezone.utc) - timedelta(days=min_age)
+vkey = lambda v: tuple(map(int, v.split(".")))
+def fetch(url):
+    for attempt in range(8):
+        try:
+            return json.load(urllib.request.urlopen(url, timeout=30))
+        except OSError:
+            if attempt == 7:
+                raise
+            time.sleep(45)
 def tags(repo):
-    out, url = {}, f"https://hub.docker.com/v2/repositories/n8nio/{repo}/tags?page_size=100&ordering=last_updated"
-    for _ in range(3):
-        data = json.load(urllib.request.urlopen(url, timeout=30))
+    out, stable, url = {}, None, f"https://hub.docker.com/v2/repositories/n8nio/{repo}/tags?page_size=100&ordering=last_updated"
+    for _ in range(8):
+        data = fetch(url)
         for t in data["results"]:
             name, pushed, digest = t["name"], t.get("tag_last_pushed"), t.get("digest") or ""
-            if re.fullmatch(r"2\.\d+\.\d+", name) and pushed and re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
-                if datetime.fromisoformat(pushed.replace("Z", "+00:00")) <= cutoff:
-                    out[name] = digest
+            if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+                continue
+            if re.fullmatch(rf"{major}\.\d+\.\d+", name) and pushed:
+                out[name] = (digest, datetime.fromisoformat(pushed.replace("Z", "+00:00")))
+        stable_digest = next((t["digest"] for t in data["results"] if t["name"] == "stable"), None)
+        if stable_digest:
+            stable = max((n for n, (d, _) in out.items() if d == stable_digest), key=vkey, default=stable)
         url = data.get("next")
-        if not url:
+        # genug Seiten, sobald der Stable-Tag bekannt ist und eine Version die Karenzzeit erfuellt
+        if not url or (stable and any(t <= cutoff for _, t in out.values())):
             break
-    return out
-n8n, runners = tags("n8n"), tags("runners")
-common = sorted(set(n8n) & set(runners), key=lambda v: tuple(map(int, v.split("."))))
-if common:
-    v = common[-1]
-    print(v, n8n[v], runners[v])
+    return out, stable
+n8n, st_n8n = tags("n8n")
+runners, st_runners = tags("runners")
+if target:
+    ok = {target} if target in n8n and target in runners else set()
+else:
+    # nur Stable-Kanal und nicht juenger als die Karenzzeit
+    limit = min(filter(None, [st_n8n, st_runners]), key=vkey, default=None)
+    ok = {v for v in set(n8n) & set(runners)
+          if limit and vkey(v) <= vkey(limit) and n8n[v][1] <= cutoff and runners[v][1] <= cutoff}
+if ok:
+    v = max(ok, key=vkey)
+    print(v, n8n[v][0], runners[v][0])
 PY
 )" || { log "Docker-Hub-Abfrage fehlgeschlagen, naechster Lauf."; exit 0; }
-[[ -n "$candidate" ]] || { log "Keine 2.x-Version aelter als $MIN_AGE_DAYS Tage fuer beide Images gefunden."; exit 0; }
+[[ -n "$candidate" ]] || { log "Keine stabile $MAJOR.x-Version${TARGET:+ ($TARGET)} aelter als $MIN_AGE_DAYS Tage fuer beide Images gefunden."; exit 0; }
 read -r new n8n_digest runners_digest <<< "$candidate"
 
 newest="$(printf '%s\n%s\n' "$current" "$new" | sort -V | tail -1)"
