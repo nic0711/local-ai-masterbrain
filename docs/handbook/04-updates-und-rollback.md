@@ -49,18 +49,21 @@
 
 `n8nio/n8n` und `n8nio/runners` werden in `.env` mit Version und Digest
 geführt (`N8N_IMAGE`, `N8N_RUNNERS_IMAGE`, z. B.
-`n8nio/n8n:2.50.9@sha256:…`). Der LaunchAgent `de.lupus.n8n-auto-update`
+`n8nio/n8n:3.6.5@sha256:…`). Der LaunchAgent `de.lupus.n8n-auto-update`
 startet täglich um 04:15 `scripts/n8n-auto-update.sh` (verpasste Läufe holt
-macOS nach dem Aufwachen nach). Log: `~/Library/Logs/n8n-auto-update.log`,
+macOS nach dem Aufwachen nach; da das Netz dann oft noch fehlt, wiederholt das Skript die Abfragen bis zu 6 Minuten). Log: `~/Library/Logs/n8n-auto-update.log`,
 Ergebnis zusätzlich als macOS-Mitteilung.
 
 Ablauf (Abbruch vor jeder Änderung, wenn eine Prüfung fehlschlägt):
 
 1. Compose-Dateien und Projekt aus dem Label des laufenden n8n-Containers
    übernehmen (gleiche Overrides wie `start_services.py`).
-2. Kandidat bestimmen: neueste `2.x.y`, deren Tags für **beide** Images seit
-   mindestens 3 Tagen auf Docker Hub liegen (`N8N_UPDATE_MIN_AGE_DAYS`).
-   Ist sie nicht neuer als die laufende Version, passiert nichts.
+2. Kandidat bestimmen: neueste Version der Linie `N8N_UPDATE_MAJOR` (Standard `3`),
+   deren Tags für **beide** Images seit mindestens 3 Tagen auf Docker Hub liegen
+   (`N8N_UPDATE_MIN_AGE_DAYS`) und die nicht neuer ist als der Tag `stable`
+   (3.7.x = `next`/`beta` bleibt außen vor). Ist sie nicht neuer als die laufende
+   Version, passiert nichts. Feste Version ohne Karenzzeit:
+   `N8N_UPDATE_TARGET=3.6.5 ./scripts/n8n-auto-update.sh`.
 3. Beide Images per Digest ziehen, Versionslabel gegen den Tag prüfen.
 4. CVE-Gate: Trivy-Scan von altem und neuem Image (nur CRITICAL); neue Funde
    brechen ab. Der erste Lauf lädt die Trivy-Datenbank und dauert einige Minuten.
@@ -85,9 +88,19 @@ Dumps, dann `N8N_IMAGE`/`N8N_RUNNERS_IMAGE` in `.env` auf die alte Version
 **`.env` sichern:** Ohne `N8N_ENCRYPTION_KEY` sind Credentials nach einem
 Restore unbrauchbar (siehe [08_backup_and_recovery.md](../08_backup_and_recovery.md)).
 
-**Major-Version 3.0** bleibt manuell (Breaking Changes, siehe
-[v3.0-Breaking-Changes](https://docs.n8n.io/changelog/v30-breaking-changes)).
-Vor dem Sprung die Workflows in `n8n-tool-workflows/` gegen die Liste prüfen.
+**Major-Sprünge bleiben manuell.** Das Skript folgt der Linie `N8N_UPDATE_MAJOR`
+(Standard 3); für 4.0 den Wert erst nach Prüfung der
+[Breaking Changes](https://docs.n8n.io/changelog/v30-breaking-changes) anheben.
+Weder `:latest` noch `:stable` verwenden: Der Tag wandert unbemerkt, umgeht
+Karenzzeit, CVE-Gate und Dump.
+
+**Sprung 2.x → 3.x (2026-12-16):** Migration 2.50.9 → 3.6.5 vorher gegen eine
+Kopie der Produktiv-DB und mit externen Runnern getestet (25 Migrationen, 71
+Workflows, JS- und Python-Code-Node). Die 3 aktiven Workflows nutzen keine
+entfernten Nodes. Inaktiv betroffen: 2× „Write Binary File“ (Crawl4AI-Workflows),
+1× LangChain-Code-Node (`V1 ocal RAG AI Agent`). `WEBHOOK_URL` heißt jetzt
+`N8N_WEBHOOK_URL`. Ab 3.5.0 gibt es keinen Migration Report mehr; vor einem
+Major-Sprung deshalb auf der alten Version unter *Settings → Migration Report* prüfen.
 
 ### Hermes Agent (automatisch)
 

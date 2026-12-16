@@ -36,6 +36,8 @@ notify() {
             -e 'end run' "$1" >/dev/null 2>&1 || true
 }
 
+retry() { local i; for i in 1 2 3 4 5 6 7 8; do "$@" && return 0; sleep 45; done; return 1; }
+
 mkdir "$LOCK_DIR" 2>/dev/null || { log "Laeuft bereits, Abbruch."; exit 0; }
 tmp="$(mktemp -d)"
 trap 'rmdir "$LOCK_DIR"; rm -rf "$tmp"' EXIT
@@ -73,7 +75,15 @@ def key(tag):
 cutoff = datetime.now(timezone.utc) - timedelta(days=min_age)
 req = urllib.request.Request(f"https://api.github.com/repos/{repo}/releases?per_page=50",
                              headers={"Accept": "application/vnd.github+json"})
-releases = json.load(urllib.request.urlopen(req, timeout=30))
+# nachts nach dem Aufwachen oft noch kein DNS: bis ~6 Minuten wiederholen
+for attempt in range(8):
+    try:
+        releases = json.load(urllib.request.urlopen(req, timeout=30))
+        break
+    except OSError:
+        if attempt == 7:
+            raise
+        time.sleep(45)
 ok = []
 for r in releases:
     tag = r["tag_name"]
@@ -110,8 +120,8 @@ fi
 log "Update verfuegbar: $current -> $new"
 
 # 1. Tag holen, muss auf upstream main liegen
-git -C "$SUB_DIR" fetch -q --tags origin
-git -C "$SUB_DIR" fetch -q origin main
+retry git -C "$SUB_DIR" fetch -q --tags origin
+retry git -C "$SUB_DIR" fetch -q origin main
 commit="$(git -C "$SUB_DIR" rev-parse "$new^{commit}")"
 git -C "$SUB_DIR" merge-base --is-ancestor "$commit" origin/main \
   || { notify "Update $new abgebrochen: Tag-Commit liegt nicht auf upstream main."; exit 1; }
