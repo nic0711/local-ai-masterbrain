@@ -497,7 +497,7 @@ services:
 
   searxng:
     container_name: searxng
-    image: docker.io/searxng/searxng:2026.11.23-a7163d091
+    image: docker.io/searxng/searxng:2026.12.6-760026281
     restart: unless-stopped
     expose:
       - 8081/tcp
