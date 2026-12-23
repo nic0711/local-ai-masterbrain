@@ -442,7 +442,7 @@
         "url": "http://neo4j:7474/db/neo4j/tx/commit",
         "sendBody": true,
         "bodyContentType": "json",
-        "jsonBody": "={\n  \"statements\": [{\n    \"statement\": \"MERGE (d:Document {url: $url}) SET d.title = $title, d.content = $content, d.scraped_at = $scraped_at RETURN d.url\",\n    \"parameters\": {\n      \"url\": \"{{ $('dest-all').first().json.url }}\",\n      \"title\": \"{{ $('dest-all').first().json.title }}\",\n      \"content\": {{ JSON.stringify($('dest-all').first().json.content) }},\n      \"scraped_at\": \"{{ $('dest-all').first().json.scraped_at }}\"\n    }\n  }]\n}",
+        "jsonBody": "={\n  \"statements\": [{\n    \"statement\": \"MERGE (d:Document {url: $url}) SET d.title = $title, d.content = $content, d.scraped_at = $scraped_at RETURN d.url\",\n    \"parameters\": {\n      \"url\": \"{{ $('→ All (fan-out)').first().json.url }}\",\n      \"title\": \"{{ $('→ All (fan-out)').first().json.title }}\",\n      \"content\": {{ JSON.stringify($('→ All (fan-out)').first().json.content) }},\n      \"scraped_at\": \"{{ $('→ All (fan-out)').first().json.scraped_at }}\"\n    }\n  }]\n}",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
