@@ -86,7 +86,7 @@
     },
     {
       "parameters": {
-        "url": "http://python-nlp-service:8001/health",
+        "url": "http://python-nlp-service:5000/health",
         "options": { "timeout": 5000 }
       },
       "id": "health-nlp",
@@ -132,7 +132,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const health = $input.first().json;\nconst status = health.status === 'healthy' || health.status === 'ok' ? 'healthy' : 'degraded';\n\nconst catalogue = [\n  { method: 'GET',  path: '/health',              description: 'Health check' },\n  { method: 'GET',  path: '/status',              description: 'Service status and version' },\n  { method: 'POST', path: '/process',             description: 'Analyse document (PDF or text), extract metadata + NLP' },\n  { method: 'POST', path: '/pdf/analyze-type',    description: 'Detect PDF type (digital / scanned / mixed)' },\n  { method: 'POST', path: '/pdf/to-png-smart',    description: 'Convert PDF pages to PNG (smart quality selection)' },\n  { method: 'POST', path: '/pdf/extract',         description: 'Extract text from PDF (native or OCR fallback)' },\n  { method: 'POST', path: '/document/analyze',    description: 'Full document analysis pipeline (NLP + layout)' },\n  { method: 'POST', path: '/graph/init',           description: 'Initialize Neo4j graph schema and indexes' },\n  { method: 'POST', path: '/graph/index',          description: 'Index Obsidian note into Neo4j knowledge graph' },\n  { method: 'POST', path: '/graph/query',          description: 'Query knowledge graph by entities or title similarity' }\n];\n\nreturn {\n  json: {\n    service: 'python-nlp-service',\n    base_url: 'http://python-nlp-service:8001',\n    status,\n    health_raw: health,\n    endpoints: catalogue\n  }\n};"
+        "jsCode": "const health = $input.first().json;\nconst status = health.status === 'healthy' || health.status === 'ok' ? 'healthy' : 'degraded';\n\nconst catalogue = [\n  { method: 'GET',  path: '/health',              description: 'Health check' },\n  { method: 'GET',  path: '/status',              description: 'Service status and version' },\n  { method: 'POST', path: '/process',             description: 'Analyse document (PDF or text), extract metadata + NLP' },\n  { method: 'POST', path: '/pdf/analyze-type',    description: 'Detect PDF type (digital / scanned / mixed)' },\n  { method: 'POST', path: '/pdf/to-png-smart',    description: 'Convert PDF pages to PNG (smart quality selection)' },\n  { method: 'POST', path: '/pdf/extract',         description: 'Extract text from PDF (native or OCR fallback)' },\n  { method: 'POST', path: '/document/analyze',    description: 'Full document analysis pipeline (NLP + layout)' },\n  { method: 'POST', path: '/graph/init',           description: 'Initialize Neo4j graph schema and indexes' },\n  { method: 'POST', path: '/graph/index',          description: 'Index Obsidian note into Neo4j knowledge graph' },\n  { method: 'POST', path: '/graph/query',          description: 'Query knowledge graph by entities or title similarity' }\n];\n\nreturn {\n  json: {\n    service: 'python-nlp-service',\n    base_url: 'http://python-nlp-service:5000',\n    status,\n    health_raw: health,\n    endpoints: catalogue\n  }\n};"
       },
       "id": "catalogue-nlp",
       "name": "Catalogue: nlp",
@@ -174,7 +174,7 @@
     },
     {
       "parameters": {
-        "url": "http://python-nlp-service:8001/health",
+        "url": "http://python-nlp-service:5000/health",
         "options": { "timeout": 5000 }
       },
       "id": "all-health-nlp",

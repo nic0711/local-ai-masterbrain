@@ -227,7 +227,7 @@
     },
     {
       "parameters": {
-        "url": "http://localhost:8002/health",
+        "url": "http://ocr-service:8002/health",
         "options": {}
       },
       "id": "check-ocr-service",
@@ -237,11 +237,12 @@
       "position": [
         680,
         780
-      ]
+      ],
+      "continueOnFail": true
     },
     {
       "parameters": {
-        "url": "http://localhost:7474/db/data/",
+        "url": "http://neo4j:7474/",
         "options": {}
       },
       "id": "check-neo4j",
@@ -251,7 +252,8 @@
       "position": [
         680,
         880
-      ]
+      ],
+      "continueOnFail": true
     },
     {
       "parameters": {
@@ -269,7 +271,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Health Check Results\nconst ocrHealth = $input.first().json;\nconst neo4jHealth = $input.all()[1].json;\nconst supabaseHealth = $input.all()[2].json;\n\nconst healthReport = {\n  timestamp: new Date().toISOString(),\n  overall_status: 'healthy',\n  services: {\n    ocr_service: {\n      status: ocrHealth.status === 'healthy' ? 'healthy' : 'unhealthy',\n      url: 'http://localhost:8002',\n      engines: ocrHealth.engines || {},\n      available_engines: ocrHealth.available_engines || []\n    },\n    neo4j: {\n      status: neo4jHealth ? 'healthy' : 'unhealthy',\n      url: 'http://localhost:7474',\n      version: neo4jHealth?.neo4j_version || 'unknown'\n    },\n    supabase: {\n      status: supabaseHealth ? 'healthy' : 'unhealthy',\n      url: 'http://localhost:54321',\n      description: supabaseHealth?.description || 'Supabase API'\n    },\n    n8n: {\n      status: 'healthy',\n      url: 'http://localhost:5678',\n      description: 'n8n Workflow Automation'\n    }\n  },\n  response_times: {\n    ocr_service_ms: 0, // Would need timing logic\n    neo4j_ms: 0,\n    supabase_ms: 0\n  }\n};\n\n// Determine overall status\nconst services = Object.values(healthReport.services);\nif (services.some(s => s.status === 'unhealthy')) {\n  healthReport.overall_status = 'degraded';\n}\nif (services.filter(s => s.status === 'unhealthy').length > 1) {\n  healthReport.overall_status = 'unhealthy';\n}\n\nreturn { json: healthReport };"
+        "jsCode": "// Health Check Results\nconst ocrHealth = $input.first().json;\nconst neo4jHealth = $input.all()[1].json;\nconst supabaseHealth = $input.all()[2].json;\n\nconst healthReport = {\n  timestamp: new Date().toISOString(),\n  overall_status: 'healthy',\n  services: {\n    ocr_service: {\n      status: ocrHealth.status === 'healthy' ? 'healthy' : 'unhealthy',\n      url: 'http://ocr-service:8002',\n      engines: ocrHealth.engines || {},\n      available_engines: ocrHealth.available_engines || []\n    },\n    neo4j: {\n      status: neo4jHealth ? 'healthy' : 'unhealthy',\n      url: 'http://localhost:7474',\n      version: neo4jHealth?.neo4j_version || 'unknown'\n    },\n    supabase: {\n      status: supabaseHealth ? 'healthy' : 'unhealthy',\n      url: 'http://localhost:54321',\n      description: supabaseHealth?.description || 'Supabase API'\n    },\n    n8n: {\n      status: 'healthy',\n      url: 'http://localhost:5678',\n      description: 'n8n Workflow Automation'\n    }\n  },\n  response_times: {\n    ocr_service_ms: 0, // Would need timing logic\n    neo4j_ms: 0,\n    supabase_ms: 0\n  }\n};\n\n// Determine overall status\nconst services = Object.values(healthReport.services);\nif (services.some(s => s.status === 'unhealthy')) {\n  healthReport.overall_status = 'degraded';\n}\nif (services.filter(s => s.status === 'unhealthy').length > 1) {\n  healthReport.overall_status = 'unhealthy';\n}\n\nreturn { json: healthReport };"
       },
       "id": "build-health-report",
       "name": "Build Health Report",
@@ -512,7 +514,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Demo Data Creation Summary\nconst results = $input.all();\n\nconst summary = {\n  timestamp: new Date().toISOString(),\n  action: 'demo_data_created',\n  created_records: {\n    users: 1,\n    files: 1,\n    workflows: 1,\n    ai_conversations: 1,\n    neo4j_queries: 1\n  },\n  total_records: results.length,\n  status: 'success',\n  message: 'Demo data successfully created in all tables',\n  next_steps: [\n    'Visit http://localhost:5678/webhook/system-overview for dashboard',\n    'Check http://localhost:5678/webhook/system-overview?action=health-check for health status',\n    'Use OCR endpoints at http://localhost:8002/docs for processing'\n  ]\n};\n\nreturn { json: summary };"
+        "jsCode": "// Demo Data Creation Summary\nconst results = $input.all();\n\nconst summary = {\n  timestamp: new Date().toISOString(),\n  action: 'demo_data_created',\n  created_records: {\n    users: 1,\n    files: 1,\n    workflows: 1,\n    ai_conversations: 1,\n    neo4j_queries: 1\n  },\n  total_records: results.length,\n  status: 'success',\n  message: 'Demo data successfully created in all tables',\n  next_steps: [\n    'Visit http://localhost:5678/webhook/system-overview for dashboard',\n    'Check http://localhost:5678/webhook/system-overview?action=health-check for health status',\n    'Use OCR endpoints at http://ocr-service:8002/docs for processing'\n  ]\n};\n\nreturn { json: summary };"
       },
       "id": "demo-summary",
       "name": "Demo Summary",
@@ -539,301 +541,301 @@
     }
   ],
   "connections": {
-    "webhook-trigger": {
+    "System Overview Webhook": {
       "main": [
         [
           {
-            "node": "action-switch",
+            "node": "Action Switch",
             "type": "main",
             "index": 0
           },
           {
-            "node": "health-check-switch",
+            "node": "Health Check Switch",
             "type": "main",
             "index": 0
           },
           {
-            "node": "demo-data-switch",
+            "node": "Demo Data Switch",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "action-switch": {
+    "Action Switch": {
       "main": [
         [
           {
-            "node": "get-user-stats",
+            "node": "Get User Stats",
             "type": "main",
             "index": 0
           },
           {
-            "node": "get-file-stats",
+            "node": "Get File Stats",
             "type": "main",
             "index": 0
           },
           {
-            "node": "get-workflow-stats",
+            "node": "Get Workflow Stats",
             "type": "main",
             "index": 0
           },
           {
-            "node": "get-ocr-stats",
+            "node": "Get OCR Stats",
             "type": "main",
             "index": 0
           },
           {
-            "node": "get-ai-stats",
+            "node": "Get AI Stats",
             "type": "main",
             "index": 0
           },
           {
-            "node": "get-neo4j-stats",
+            "node": "Get Neo4j Stats",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "get-user-stats": {
+    "Get User Stats": {
       "main": [
         [
           {
-            "node": "build-dashboard",
+            "node": "Build Dashboard",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "get-file-stats": {
+    "Get File Stats": {
       "main": [
         [
           {
-            "node": "build-dashboard",
+            "node": "Build Dashboard",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "get-workflow-stats": {
+    "Get Workflow Stats": {
       "main": [
         [
           {
-            "node": "build-dashboard",
+            "node": "Build Dashboard",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "get-ocr-stats": {
+    "Get OCR Stats": {
       "main": [
         [
           {
-            "node": "build-dashboard",
+            "node": "Build Dashboard",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "get-ai-stats": {
+    "Get AI Stats": {
       "main": [
         [
           {
-            "node": "build-dashboard",
+            "node": "Build Dashboard",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "get-neo4j-stats": {
+    "Get Neo4j Stats": {
       "main": [
         [
           {
-            "node": "build-dashboard",
+            "node": "Build Dashboard",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "build-dashboard": {
+    "Build Dashboard": {
       "main": [
         [
           {
-            "node": "response-node",
+            "node": "Response",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "health-check-switch": {
+    "Health Check Switch": {
       "main": [
         [
           {
-            "node": "check-ocr-service",
+            "node": "Check OCR Service",
             "type": "main",
             "index": 0
           },
           {
-            "node": "check-neo4j",
+            "node": "Check Neo4j",
             "type": "main",
             "index": 0
           },
           {
-            "node": "check-supabase",
+            "node": "Check Supabase",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "check-ocr-service": {
+    "Check OCR Service": {
       "main": [
         [
           {
-            "node": "build-health-report",
+            "node": "Build Health Report",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "check-neo4j": {
+    "Check Neo4j": {
       "main": [
         [
           {
-            "node": "build-health-report",
+            "node": "Build Health Report",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "check-supabase": {
+    "Check Supabase": {
       "main": [
         [
           {
-            "node": "build-health-report",
+            "node": "Build Health Report",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "build-health-report": {
+    "Build Health Report": {
       "main": [
         [
           {
-            "node": "save-health-check",
+            "node": "Save Health Check",
             "type": "main",
             "index": 0
           },
           {
-            "node": "response-node",
+            "node": "Response",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "demo-data-switch": {
+    "Demo Data Switch": {
       "main": [
         [
           {
-            "node": "create-demo-user",
+            "node": "Create Demo User",
             "type": "main",
             "index": 0
           },
           {
-            "node": "create-demo-file",
+            "node": "Create Demo File",
             "type": "main",
             "index": 0
           },
           {
-            "node": "create-demo-workflow",
+            "node": "Create Demo Workflow",
             "type": "main",
             "index": 0
           },
           {
-            "node": "create-demo-ai-conversation",
+            "node": "Create Demo AI Conversation",
             "type": "main",
             "index": 0
           },
           {
-            "node": "create-demo-neo4j-query",
+            "node": "Create Demo Neo4j Query",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "create-demo-user": {
+    "Create Demo User": {
       "main": [
         [
           {
-            "node": "demo-summary",
+            "node": "Demo Summary",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "create-demo-file": {
+    "Create Demo File": {
       "main": [
         [
           {
-            "node": "demo-summary",
+            "node": "Demo Summary",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "create-demo-workflow": {
+    "Create Demo Workflow": {
       "main": [
         [
           {
-            "node": "demo-summary",
+            "node": "Demo Summary",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "create-demo-ai-conversation": {
+    "Create Demo AI Conversation": {
       "main": [
         [
           {
-            "node": "demo-summary",
+            "node": "Demo Summary",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "create-demo-neo4j-query": {
+    "Create Demo Neo4j Query": {
       "main": [
         [
           {
-            "node": "demo-summary",
+            "node": "Demo Summary",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "demo-summary": {
+    "Demo Summary": {
       "main": [
         [
           {
-            "node": "response-node",
+            "node": "Response",
             "type": "main",
             "index": 0
           }
@@ -850,4 +852,4 @@
   "triggerCount": 1,
   "updatedAt": "2025-01-04T15:00:00.000Z",
   "versionId": "1"
-} 
+}

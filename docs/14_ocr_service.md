@@ -3,6 +3,16 @@
 Der `ocr-service` ist ein eigenständiger FastAPI-Container mit hybrider OCR-Pipeline.
 Er kombiniert Microsoft TrOCR (transformerbasiert) und Tesseract (klassisch) mit automatischer Engine-Auswahl.
 
+> **Status seit 2026-12 (Stack-Review): On-Demand, nicht mehr Teil des Standard-Starts.**
+> Der Service liegt hinter dem Compose-Profil `optional`. Die Standard-OCR-Strecke
+> (Scan-PDF → Text) läuft über `python-nlp-service` (`POST /pdf/extract`, OCR via Ollama
+> `glm-ocr`) und wird vom Workflow `pdf-smart-processing-subflow` genutzt.
+> `ocr-service` bleibt für Tesseract, Batch/Ordner-OCR (`/ocr/batch`, `/ocr/process-folder`)
+> und PDF→PNG verfügbar. Bekannt: TrOCR lädt aktuell nicht (Issue #206), real aktiv ist nur
+> Tesseract; Surya ist referenziert, aber nicht installiert. Start:
+> `docker compose -p localai --profile optional up -d ocr-service`.
+> Bewertung und offene Prüfungen: [docs/planning/stack-review-2026-12.md](planning/stack-review-2026-12.md).
+
 ---
 
 ## Architektur
@@ -252,7 +262,9 @@ Der Service wird über das `ocr-processing-workflow.json` angesteuert:
 Webhook → Upload File → POST /ocr/process → Ergebnis verarbeiten → Supabase speichern
 ```
 
-Für PDF-Workflows: `pdf-ocr-subflow.json` (Subworkflow) + `pdf-smart-processing-subflow.json`.
+Die URL im Workflow ist `http://ocr-service:8002/…` (Servicename im Docker-Netz; `localhost`/`host.docker.internal` sind aus dem n8n-Container nicht erreichbar, der Port ist nur per `expose` im Compose-Netz freigegeben). Der Workflow benötigt den laufenden `ocr-service`.
+
+Für PDF-Rechnungen: `pdf-smart-processing-subflow.json` (ein Aufruf `python-nlp-service:5000/pdf/extract` → Ollama-Extraktion → Normalisierung, ohne `ocr-service`). `pdf-ocr-subflow.json` und `pdf-invoice-processing-workflow.json` liegen deaktiviert unter `n8n-tool-workflows/_deaktiviert/`.
 
 ---
 
