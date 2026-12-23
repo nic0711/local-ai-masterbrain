@@ -2,6 +2,15 @@
 
 Chronologische Änderungshistorie (neueste zuerst). Die README verweist nur hierher.
 
+### 2026-12 – Stack-Review: On-Demand-OCR/TTS, Workflow-Konsolidierung
+
+| Was | Details |
+|-----|---------|
+| **`ocr-service`, `tts-service` On-Demand** | Compose-Profil `optional`, per Dashboard/auth-gateway steuerbar, Makro „Ressourcen sparen“ stoppt sie. Spart im Leerlauf bis zu 7 GB Memory-Limit (4 GB + 3 GB) und zwei große Images im Standard-Start |
+| **OCR-Strecke konsolidiert** | `pdf-smart-processing-subflow` ruft nur noch `python-nlp-service /pdf/extract` (PyMuPDF bzw. Ollama `glm-ocr`); `pdf-ocr-subflow` und `pdf-invoice-processing-workflow` nach `n8n-tool-workflows/_deaktiviert/` (Begründung dort) |
+| **Workflow-Reparaturen** | Verbindungen/`$('…')`-Referenzen in fünf Workflows nutzten Node-IDs statt Namen (n8n importiert sie ohne Kanten); falsche Hosts `localhost:8002`/`host.docker.internal:8002`/`python-nlp-service:8001`/`localhost:7474` auf Servicename+Port korrigiert |
+| **Tests** | `tests/test_stack_consistency.py` (Compose-Profile, Gateway/Dashboard-Konsistenz, Workflow-Verbindungen und Ziel-URLs); Protokoll in [docs/planning/stack-review-2026-12.md](docs/planning/stack-review-2026-12.md) |
+
 ### 2026-12 – Image-Updates nach CVE-Audit
 
 | Was | Details |
