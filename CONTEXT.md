@@ -58,8 +58,8 @@ umbenannt werden.
 - `document-api` übernimmt PDF-Annahme, Extraktion, NER, OCR-Auswahl und
   Ergebnisnormalisierung.
 - `ocr-engine` übernimmt nur die eigentliche OCR-Ausführung.
-- `tts-service` bleibt wegen abweichender ML-, Audio-, Video- und
-  Ressourcenanforderungen separat.
+- Es gibt keinen `tts-service`-Container mehr (entfernt 2026-12). TTS läuft über
+  ComfyUI auf dem Host (Mac, Apple Silicon).
 - `auth-gateway` bleibt strikt getrennt und erhält keine Fachlogik.
 
 ### Base-Image-Familien

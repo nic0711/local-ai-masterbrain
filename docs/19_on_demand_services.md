@@ -8,9 +8,24 @@ Ressourcenintensive Services starten beim Stack-Boot nicht automatisch. Sie kön
 
 | Service | Funktion | Warum optional |
 |---|---|---|
-| `neo4j` | Knowledge Graph | RAM-intensiv, nur für RAG-Workflows |
+| `neo4j` | Knowledge Graph | RAM-intensiv (2 GB Limit), nur für RAG-Workflows |
+| `crawl4ai` | Web-Scraping (Chromium) | RAM-intensiv (3 GB Limit), nur für Scraping-Workflows |
+| `hermes-gateway`, `hermes-dashboard` | KI-Agent | siehe [docs/21_hermes_agent.md](21_hermes_agent.md) |
 
-**Immer laufend:** `n8n`, `open-webui`, `qdrant`, `searxng`, `crawl4ai`, `python-nlp-service`, `uptime-kuma`, `grafana`, `postgres`, `redis` (Basisinfrastruktur).
+**Immer laufend (Kern):** `n8n`, `n8n-runners`, `open-webui`, `qdrant`, `searxng`, `redis`, `python-nlp-service`, `uptime-kuma`, `grafana`, `caddy`, `dashboard` sowie die Supabase-Services.
+
+---
+
+## TTS (kein Container mehr)
+
+Der frühere `tts-service` (OmniVoice) ist seit 2026-12 entfernt. Sprachausgabe wahlweise:
+
+| Weg | Wo | Anbindung aus n8n | Hinweis |
+|---|---|---|---|
+| ComfyUI (lokal, Standard) | App auf dem Mac (Apple Silicon, Metal) | `http://host.docker.internal:<ComfyUI-Port>` (ComfyUI-Standardport 8188, **Annahme**, in der App prüfen) | Daten bleiben lokal; benötigt ein TTS-fähiges Workflow/Node-Paket in ComfyUI (nicht Teil dieses Repos) |
+| ElevenLabs (extern, optional) | Cloud-API | HTTP-Request-Node mit n8n-Credential „Header Auth“ (`xi-api-key`) | Text bzw. Audio verlässt das Gerät; Datenschutz/AVV und Kosten vorab klären |
+
+Beides ist im Repo **nicht vorkonfiguriert**; es gibt keine TTS-Workflows mehr. Anbindung erst bei Bedarf als eigener Workflow.
 
 ---
 
@@ -18,7 +33,15 @@ Ressourcenintensive Services starten beim Stack-Boot nicht automatisch. Sie kön
 
 ### Docker Compose Profile
 
-Die 6 optionalen Services haben `profiles: [optional]` in `docker-compose.yml`. Dadurch werden sie bei `docker compose up -d` (ohne `--profile optional`) übersprungen.
+Die optionalen Services (Tabelle oben) haben `profiles: [optional]` in `docker-compose.yml`. Dadurch werden sie bei `docker compose up -d` (ohne `--profile optional`) übersprungen.
+
+Start eines On-Demand-Services beim ersten Mal (Container existiert noch nicht), z. B. Neo4j:
+
+```bash
+docker compose -p localai --profile optional up -d neo4j
+```
+
+Danach genügen Dashboard-Admin-Tab, `auth-gateway` oder der n8n-Toolcall (nur `start`/`stop` des vorhandenen Containers). Das Makro „Ressourcen sparen“ stoppt `neo4j` und `crawl4ai`.
 
 `start_services.py --profile none` übergibt kein `--profile optional` → optionale Services bleiben gestoppt.
 

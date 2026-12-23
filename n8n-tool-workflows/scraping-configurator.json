@@ -163,7 +163,7 @@
         "url": "http://crawl4ai:11235/crawl",
         "sendBody": true,
         "bodyContentType": "json",
-        "jsonBody": "={\n  \"urls\": [\"{{ $('validate-input').first().json.url }}\"],\n  \"extraction_strategy\": \"LLMExtractionStrategy\",\n  \"extraction_config\": {\n    \"provider\": \"ollama\",\n    \"api_token\": \"\",\n    \"instruction\": \"{{ $('validate-input').first().json.llm_instruction }}\"\n  },\n  \"chunking_strategy\": \"RegexChunking\",\n  \"chunk_size\": 1000,\n  \"chunk_overlap\": 200\n}",
+        "jsonBody": "={\n  \"urls\": [\"{{ $('Validate Input').first().json.url }}\"],\n  \"extraction_strategy\": \"LLMExtractionStrategy\",\n  \"extraction_config\": {\n    \"provider\": \"ollama\",\n    \"api_token\": \"\",\n    \"instruction\": \"{{ $('Validate Input').first().json.llm_instruction }}\"\n  },\n  \"chunking_strategy\": \"RegexChunking\",\n  \"chunk_size\": 1000,\n  \"chunk_overlap\": 200\n}",
         "options": {
           "timeout": 90000,
           "retry": { "enabled": true, "maxRetries": 2 }
@@ -189,7 +189,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Normalise crawl4ai response into a flat content object\nconst input = $input.first().json;\nconst params = $('validate-input').first().json;\n\nlet content = '';\nlet title = '';\n\nif (input.results && input.results.length > 0) {\n  const r = input.results[0];\n  content = r.extracted_content || r.markdown || r.cleaned_html || '';\n  title = r.metadata?.title || r.title || new URL(params.url).hostname;\n} else if (input.result) {\n  content = input.result.extracted_content || input.result.markdown || '';\n  title = input.result.title || new URL(params.url).hostname;\n}\n\nif (!content) throw new Error('No content extracted from ' + params.url);\n\nreturn {\n  json: {\n    url: params.url,\n    title,\n    content,\n    content_length: content.length,\n    destination: params.destination,\n    collection: params.collection,\n    webhook_url: params.webhook_url,\n    metadata: params.metadata,\n    request_id: params.request_id,\n    scraped_at: new Date().toISOString(),\n    mode_used: params.mode\n  }\n};"
+        "jsCode": "// Normalise crawl4ai response into a flat content object\nconst input = $input.first().json;\nconst params = $('Validate Input').first().json;\n\nlet content = '';\nlet title = '';\n\nif (input.results && input.results.length > 0) {\n  const r = input.results[0];\n  content = r.extracted_content || r.markdown || r.cleaned_html || '';\n  title = r.metadata?.title || r.title || new URL(params.url).hostname;\n} else if (input.result) {\n  content = input.result.extracted_content || input.result.markdown || '';\n  title = input.result.title || new URL(params.url).hostname;\n}\n\nif (!content) throw new Error('No content extracted from ' + params.url);\n\nreturn {\n  json: {\n    url: params.url,\n    title,\n    content,\n    content_length: content.length,\n    destination: params.destination,\n    collection: params.collection,\n    webhook_url: params.webhook_url,\n    metadata: params.metadata,\n    request_id: params.request_id,\n    scraped_at: new Date().toISOString(),\n    mode_used: params.mode\n  }\n};"
       },
       "id": "normalise-content",
       "name": "Normalise Content",
@@ -442,7 +442,7 @@
         "url": "http://neo4j:7474/db/neo4j/tx/commit",
         "sendBody": true,
         "bodyContentType": "json",
-        "jsonBody": "={\n  \"statements\": [{\n    \"statement\": \"MERGE (d:Document {url: $url}) SET d.title = $title, d.content = $content, d.scraped_at = $scraped_at RETURN d.url\",\n    \"parameters\": {\n      \"url\": \"{{ $('dest-all').first().json.url }}\",\n      \"title\": \"{{ $('dest-all').first().json.title }}\",\n      \"content\": {{ JSON.stringify($('dest-all').first().json.content) }},\n      \"scraped_at\": \"{{ $('dest-all').first().json.scraped_at }}\"\n    }\n  }]\n}",
+        "jsonBody": "={\n  \"statements\": [{\n    \"statement\": \"MERGE (d:Document {url: $url}) SET d.title = $title, d.content = $content, d.scraped_at = $scraped_at RETURN d.url\",\n    \"parameters\": {\n      \"url\": \"{{ $('→ All (fan-out)').first().json.url }}\",\n      \"title\": \"{{ $('→ All (fan-out)').first().json.title }}\",\n      \"content\": {{ JSON.stringify($('→ All (fan-out)').first().json.content) }},\n      \"scraped_at\": \"{{ $('→ All (fan-out)').first().json.scraped_at }}\"\n    }\n  }]\n}",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -472,7 +472,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Build summary response\nconst input = $input.first().json;\nconst params = $('validate-input').first().json;\n\nreturn {\n  json: {\n    success: true,\n    request_id: params.request_id,\n    url: params.url,\n    mode: params.mode,\n    destination: params.destination,\n    content_length: input.content_length || 0,\n    title: input.title || '',\n    scraped_at: input.scraped_at || new Date().toISOString()\n  }\n};"
+        "jsCode": "// Build summary response\nconst input = $input.first().json;\nconst params = $('Validate Input').first().json;\n\nreturn {\n  json: {\n    success: true,\n    request_id: params.request_id,\n    url: params.url,\n    mode: params.mode,\n    destination: params.destination,\n    content_length: input.content_length || 0,\n    title: input.title || '',\n    scraped_at: input.scraped_at || new Date().toISOString()\n  }\n};"
       },
       "id": "build-response",
       "name": "Build Response",

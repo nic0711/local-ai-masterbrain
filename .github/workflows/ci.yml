@@ -123,15 +123,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # auth-gateway zuerst (leichtestes Custom Image), Matrix deckt weiterhin alle vier ab.
-        service: [auth-gateway, python-nlp-service, ocr-service, tts-service]
+        # auth-gateway zuerst (leichtestes Custom Image), Matrix deckt beide ab.
+        service: [auth-gateway, python-nlp-service]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build ${{ matrix.service }} (kein Push)
         # auth-gateway (Phase 2A) und python-nlp-service (Phase 2B): Build-
         # Context = Repo-Root, eigener Dockerfile-Pfad, GIT_COMMIT-Build-Arg
-        # (fuer /version) - siehe docker-compose.yml. ocr-service/tts-service
-        # bauen weiterhin mit ihrem eigenen Verzeichnis als Context (Phase 2C).
+        # (fuer /version) - siehe docker-compose.yml.
         run: |
           if [ "${{ matrix.service }}" = "auth-gateway" ] || [ "${{ matrix.service }}" = "python-nlp-service" ]; then
             docker build -f "${{ matrix.service }}/Dockerfile" \
@@ -160,11 +159,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Test-Verzeichnisse je Custom Service pruefen
-        # tts-service hat seit tts-service/tests/test_tts_engine.py (siehe
-        # Issue #142) ebenfalls ein tests/-Verzeichnis - keine Ausnahme mehr.
         run: |
           missing=0
-          for svc in auth-gateway python-nlp-service ocr-service tts-service; do
+          for svc in auth-gateway python-nlp-service; do
             if [ -d "$svc/tests" ]; then
               echo "OK: $svc hat ein tests/-Verzeichnis"
             else
@@ -175,9 +172,7 @@ jobs:
           exit "$missing"
 
   component-tests:
-    # OCR wird bewusst in ocr-service-unit-tests gegen das fertige
-    # Runtime-Image getestet. component-tests bleibt fuer die host-basierten
-    # Tests von auth-gateway und python-nlp-service.
+    # Host-basierte Tests von auth-gateway und python-nlp-service.
     needs: [build-custom-images]
     runs-on: ubuntu-latest
     permissions:
@@ -232,10 +227,12 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12"
-      - name: pytest installieren und start_services-Tests ausfuehren
+      - name: pytest installieren und start_services- sowie Stack-Konsistenztests ausfuehren
+        # test_stack_consistency.py liest nur versionierte Dateien (Compose-Profile,
+        # Gateway-/Dashboard-Katalog, n8n-Workflows) - kein Docker, kein Netzwerk.
         run: |
-          python3 -m pip install pytest
-          python3 -m pytest tests/test_start_services.py -q
+          python3 -m pip install pytest pyyaml
+          python3 -m pytest tests/ -q
 
   auth-gateway-smoke-test:
     # Leichtgewichtiger Container-Smoke-Test (kein ML, echte Container-
@@ -319,93 +316,6 @@ jobs:
         if: always()
         run: docker rm -f python-nlp-service-smoke || true
 
-  tts-service-unit-tests:
-    # Regressionstests fuer die Audio-Ausgabekonvertierung in tts_engine.py
-    # (siehe Issue #142: AttributeError bei numpy.ndarray-Rueckgabe von
-    # OmniVoice.generate()) laufen direkt im fertigen Runtime-Image - testet
-    # exakt die Python-/Torch-/Soundfile-Versionen, die spaeter produktiv
-    # laufen. Kein Modell-Download, keine Secrets: tests/test_tts_engine.py
-    # ersetzt TTSEngine._model durch ein Fake-Objekt mit kontrollierten
-    # generate()-Rueckgaben. pytest ist bewusst NICHT im Runtime-Image
-    # installiert - unittest (Standardbibliothek) reicht aus.
-    needs: [build-custom-images]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        with:
-          name: image-tts-service
-      - name: Image laden
-        run: docker load -i tts-service.tar
-      - name: Unit-Tests im fertigen Runtime-Image ausfuehren
-        # tests/ read-only in das bereits vorhandene /app gemountet,
-        # PYTHONPATH=/app macht tts_engine.py als Top-Level-Modul
-        # importierbar (Dockerfile: WORKDIR /app, App-Code flach kopiert).
-        run: |
-          docker run --rm \
-            --cap-drop=ALL --security-opt no-new-privileges:true \
-            -e PYTHONPATH=/app \
-            -v "$PWD/tts-service/tests:/app/tests:ro" \
-            "ci-local/tts-service:${{ github.sha }}" \
-            python -m unittest discover -s /app/tests -v
-
-  ocr-service-unit-tests:
-    # Analog zu tts-service-unit-tests: laufen gegen das fertige
-    # Runtime-Image (testet die real installierten Python-/Torch-/
-    # OpenCV-Versionen), nicht host-basiert wie component-tests. Anders als
-    # bei tts-service braucht die OCR-Testsuite echtes pytest (siehe
-    # ocr-service/tests/test_app.py) statt unittest - pytest wird deshalb
-    # ausschliesslich in einem ephemeren Test-Image installiert
-    # (ocr-service/requirements-test.lock.txt, hash-verifiziert), das
-    # produktive ci-local/ocr-service-Image bleibt unveraendert.
-    needs: [build-custom-images]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        with:
-          name: image-ocr-service
-      - name: Image laden
-        run: docker load -i ocr-service.tar
-      - name: Temporaeres Test-Dockerfile erzeugen
-        run: |
-          cat > "$RUNNER_TEMP/Dockerfile.ocr-tests" <<'EOF'
-          ARG BASE_IMAGE
-          FROM ${BASE_IMAGE}
-
-          USER root
-
-          COPY ocr-service/requirements-test.lock.txt /tmp/requirements-test.lock.txt
-
-          RUN python -m ensurepip && \
-              python -m pip install --no-cache-dir \
-                --require-hashes \
-                -r /tmp/requirements-test.lock.txt && \
-              python -m pip uninstall -y pip
-
-          USER appuser
-
-          ENTRYPOINT ["python", "-m", "pytest", "-q"]
-          EOF
-      - name: Ephemeres Test-Image bauen (produktives Image bleibt unveraendert)
-        run: |
-          docker build \
-            --build-arg BASE_IMAGE="ci-local/ocr-service:${{ github.sha }}" \
-            -f "$RUNNER_TEMP/Dockerfile.ocr-tests" \
-            -t "ci-test/ocr-service:${{ github.sha }}" \
-            .
-      - name: 38 OCR-Tests im Test-Image ausfuehren
-        run: |
-          docker run --rm \
-            --cap-drop=ALL --security-opt no-new-privileges:true \
-            -v "$PWD/ocr-service/tests:/tests:ro" \
-            "ci-test/ocr-service:${{ github.sha }}" \
-            /tests
-
   secret-scan:
     runs-on: ubuntu-latest
     permissions:
@@ -462,7 +372,7 @@ jobs:
             -v "$PWD:/repo:ro" -v "$RUNNER_TEMP/trivy-fs:/out" \
             aquasec/trivy@sha256:7cced7cae583819fc7806d4cbc0dbbc7cad18b99f7d3e235192e6da8c091045c \
             fs --format json --output /out/trivy-fs-report.json --severity CRITICAL,HIGH \
-            --skip-dirs /repo/hermes-agent,/repo/supabase,/repo/neo4j,/repo/shared,/repo/tts_storage,/repo/ocr_storage,/repo/backups,/repo/volumes \
+            --skip-dirs /repo/hermes-agent,/repo/supabase,/repo/neo4j,/repo/shared,/repo/backups,/repo/volumes \
             /repo
       - name: Trivy Filesystem-Scan (SARIF, fuer Code Scanning)
         run: |
@@ -471,7 +381,7 @@ jobs:
             -v "$PWD:/repo:ro" -v "$RUNNER_TEMP/trivy-fs:/out" \
             aquasec/trivy@sha256:7cced7cae583819fc7806d4cbc0dbbc7cad18b99f7d3e235192e6da8c091045c \
             fs --format sarif --output /out/trivy-fs.sarif --severity CRITICAL,HIGH \
-            --skip-dirs /repo/hermes-agent,/repo/supabase,/repo/neo4j,/repo/shared,/repo/tts_storage,/repo/ocr_storage,/repo/backups,/repo/volumes \
+            --skip-dirs /repo/hermes-agent,/repo/supabase,/repo/neo4j,/repo/shared,/repo/backups,/repo/volumes \
             /repo
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
@@ -532,7 +442,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [auth-gateway, python-nlp-service, ocr-service, tts-service]
+        service: [auth-gateway, python-nlp-service]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
@@ -629,7 +539,7 @@ jobs:
       contents: read
     strategy:
       matrix:
-        service: [auth-gateway, python-nlp-service, ocr-service, tts-service]
+        service: [auth-gateway, python-nlp-service]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
@@ -691,8 +601,6 @@ jobs:
       - start-services-unit-tests
       - auth-gateway-smoke-test
       - python-nlp-service-smoke-test
-      - tts-service-unit-tests
-      - ocr-service-unit-tests
       - secret-scan
       - trivy-fs
       - security-exception-approval

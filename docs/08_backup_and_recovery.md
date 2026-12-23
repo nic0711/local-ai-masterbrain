@@ -169,7 +169,7 @@ Repos, Rechte 700, `SHA256SUMS` über alle Dateien):
 - `pg_basebackup` funktioniert hier nicht: `pg_hba.conf` hat keinen Replikationseintrag. Die Konfiguration wurde dafür nicht geändert.
 - `pg_dumpall` allein reicht nicht für einen vollständigen Restore: Rechte auf Extension-Objekte (`graphql`, `vault`, `net`) und `graphql_public.graphql` werden nicht geschrieben.
 - Volume-Archive eines laufenden Systems sind keine Snapshots. SQLite-Dateien deshalb immer mit der Backup-API sichern.
-- `ocr_storage` und `tts_storage` enthalten nur reproduzierbare Modell-Caches (Stand 2026-10, Ein-/Ausgabeverzeichnisse leer). Vor jedem Deployment erneut prüfen.
+- `ocr_storage` und `tts_storage` (Altbestand der entfernten Services ocr-/tts-service) sind nicht mehr Teil des Stacks. Verbliebene lokale Verzeichnisse enthalten nur reproduzierbare Modell-Caches und können nach eigener Prüfung gelöscht werden.
 
 **Restore-Probe (Wegwerf-Container, ohne Port, außerhalb des Stack-Netzes):**
 1. Physisches Backup in ein neues Volume entpacken, `backup_label` und nachgesicherte WAL-Dateien einspielen, Besitzer `105:105` (User `postgres` im Image), Rechte 700.

@@ -42,7 +42,7 @@ x-n8n: &service-n8n
     - N8N_USER_MANAGEMENT_JWT_SECRET
     - N8N_WEBHOOK_URL=${N8N_HOSTNAME:+https://}${N8N_HOSTNAME:-http://localhost:5678}
     - OLLAMA_HOST=http://host.docker.internal:11434
-    - N8N_RESTRICT_FILE_ACCESS_TO=/home/node/.n8n-files;/data/shared;/data/tts-output
+    - N8N_RESTRICT_FILE_ACCESS_TO=/home/node/.n8n-files;/data/shared
     - NODE_FUNCTION_ALLOW_BUILTIN=http,https,crypto,url
     - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
     - N8N_RUNNERS_TASK_TIMEOUT=3600
@@ -154,77 +154,6 @@ services:
         max-size: "10m"
         max-file: "3"
 
-  ocr-service:
-    container_name: ocr-service
-    build:
-      context: ./ocr-service
-      dockerfile: Dockerfile
-    restart: unless-stopped
-    expose:
-      - 8002/tcp
-    volumes:
-      - ./ocr_storage/input:/data/input
-      - ./ocr_storage/output:/data/output
-      - ./ocr_storage/temp:/data/temp
-    environment:
-      - TRANSFORMERS_CACHE=/data/temp/transformers_cache
-      - HF_HOME=/data/temp/huggingface_cache
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8002/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 120s
-    deploy:
-      resources:
-        limits:
-          memory: 4G
-        reservations:
-          memory: 1G
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
-
-  tts-service:
-    container_name: tts-service
-    build:
-      context: ./tts-service
-      dockerfile: Dockerfile
-    restart: unless-stopped
-    expose:
-      - 8003/tcp
-    volumes:
-      - ./tts_storage/input:/data/input
-      - ./tts_storage/output:/data/output
-      - ./tts_storage/temp:/data/temp
-      - ./tts_storage/models:/data/models
-      - ./tts_storage/voices:/data/voices
-    environment:
-      - HF_HOME=/data/models/huggingface
-      - OLLAMA_HOST=http://host.docker.internal:11434
-      - OLLAMA_MODEL=${OLLAMA_TRANSLATE_MODEL:-qwen2.5:7b-instruct-q4_K_M}
-      - WHISPER_MODEL=${WHISPER_MODEL:-medium}
-      - TTS_DEVICE=${TTS_DEVICE:-metal}
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8003/health"]
-      interval: 30s
-      timeout: 15s
-      retries: 3
-      start_period: 180s
-    deploy:
-      resources:
-        limits:
-          memory: 3G
-        reservations:
-          memory: 512M
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
-
   n8n:
     <<: *service-n8n
     container_name: n8n
@@ -235,7 +164,6 @@ services:
       - n8n_storage:/home/node/.n8n
       - ./n8n/backup:/backup
       - ./shared:/data/shared
-      - ./tts_storage/output:/data/tts-output
     depends_on:
       python-nlp-service:
         condition: service_healthy
@@ -410,8 +338,6 @@ services:
       - QDRANT_HOSTNAME=${QDRANT_HOSTNAME:-qdrant.${DOMAIN}}
       - DASHBOARD_HOSTNAME=${DASHBOARD_HOSTNAME:-brain.${DOMAIN}}
       - NLP_HOSTNAME=${NLP_HOSTNAME:-nlp.${DOMAIN}}
-      - OCR_HOSTNAME=${OCR_HOSTNAME:-ocr.${DOMAIN}}
-      - TTS_HOSTNAME=${TTS_HOSTNAME:-tts.${DOMAIN}}
       - UPTIME_KUMA_HOSTNAME=${UPTIME_KUMA_HOSTNAME:-status.${DOMAIN}}
       - GRAFANA_HOSTNAME=${GRAFANA_HOSTNAME:-grafana.${DOMAIN}}
       - GRAFANA_ADMIN_EMAIL=${GRAFANA_ADMIN_EMAIL}
@@ -589,8 +515,6 @@ services:
       - QDRANT_HOSTNAME=${QDRANT_HOSTNAME:-qdrant.${DOMAIN}}
       - DASHBOARD_HOSTNAME=${DASHBOARD_HOSTNAME:-brain.${DOMAIN}}
       - NLP_HOSTNAME=${NLP_HOSTNAME:-}
-      - OCR_HOSTNAME=${OCR_HOSTNAME:-}
-      - TTS_HOSTNAME=${TTS_HOSTNAME:-}
       - UPTIME_KUMA_HOSTNAME=${UPTIME_KUMA_HOSTNAME:-status.${DOMAIN}}
       - GRAFANA_HOSTNAME=${GRAFANA_HOSTNAME:-grafana.${DOMAIN}}
       - HERMES_HOSTNAME=${HERMES_HOSTNAME:-agent.${DOMAIN}}

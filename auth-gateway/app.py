@@ -97,7 +97,6 @@ _SERVICES = {
     "crawl4ai":           ("crawl4ai", 11235, "/health"),
     "searxng":            ("searxng", 8080, "/healthz"),
     "python-nlp-service": ("python-nlp-service", 5000, "/health"),
-    "ocr-service":        ("ocr-service", 8002, "/health"),
     "supabase":           ("supabase-auth", 9999, "/health"),
     "obsidian":           ("host.docker.internal", 27123, "/"),
     "uptime-kuma":        ("uptime-kuma", 3001, "/"),
