@@ -3,6 +3,15 @@
 Der `tts-service` ist ein FastAPI-Container für lokales Text-to-Speech, Voice Cloning und Video-Dubbing.
 Er basiert auf [OmniVoice](https://github.com/k2-fsa/OmniVoice) (k2-fsa) mit 600+ Sprachen und RTF 0.025.
 
+> **Status seit 2026-12 (Stack-Review): On-Demand** (Compose-Profil `optional`).
+> Start: `docker compose -p localai --profile optional up -d tts-service`, danach per Dashboard/
+> auth-gateway start-/stoppbar.
+>
+> **Lizenz (ungeprüft):** Die Modellgewichte (`k2-fsa/OmniVoice`) und die Whisper-/Ollama-Modelle haben
+> eigene Lizenzen, die vom Code-Paket `omnivoice` (PyPI) abweichen können. Vor kommerzieller Nutzung die
+> Modellkarte auf Hugging Face prüfen; im Review wurde dies mangels Zugriff nicht verifiziert
+> (Hinweis aus Vorarbeit: möglicherweise CC-BY-NC).
+
 ---
 
 ## Architektur

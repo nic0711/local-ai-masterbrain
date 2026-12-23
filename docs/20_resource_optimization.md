@@ -12,9 +12,9 @@ Alle Services haben explizite Limits. Limits sind bewusst konservativ gesetzt �
 |---|---|---|---|
 | open-webui | 2 GB | 512 MB | Whisper STT kann beim Laden kurz spiken |
 | n8n | 1 GB | 256 MB | Erhöhen bei speicherintensiven Workflows |
-| tts-service | 3 GB | 512 MB | Metal-Inferenz, sparsam trotz hohem Limit |
+| tts-service | 3 GB | 512 MB | On-Demand (Profil `optional`); Metal-Inferenz |
 | python-nlp-service | 900 MB | 512 MB | 1 Worker, 2× spaCy-Modelle (de+en) |
-| ocr-service | 4 GB | 1 GB | TrOCR-Modelle |
+| ocr-service | 4 GB | 1 GB | On-Demand (Profil `optional`); real nur Tesseract aktiv, TrOCR lädt nicht (#206) |
 | grafana | 512 MB | 128 MB | |
 | neo4j | 2 GB | 256 MB | optional; JVM-Heap per NEO4J_* konfigurierbar |
 | qdrant | 1 GB | 256 MB | bei großen Kollektionen erhöhen |

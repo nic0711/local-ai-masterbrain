@@ -154,8 +154,13 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  # On-Demand (Profil optional): Tesseract-OCR, Batch/Ordner-Verarbeitung und
+  # PDF->PNG-Konvertierung. Die Standard-OCR-Strecke (Scan-PDF/Bild -> Text)
+  # laeuft ueber python-nlp-service + Ollama glm-ocr. Start siehe
+  # docs/19_on_demand_services.md.
   ocr-service:
     container_name: ocr-service
+    profiles: [optional]
     build:
       context: ./ocr-service
       dockerfile: Dockerfile
@@ -187,8 +192,11 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  # On-Demand (Profil optional): Sprachsynthese/Dubbing. Lizenzhinweis zu den
+  # Modellgewichten siehe docs/18_tts_service.md.
   tts-service:
     container_name: tts-service
+    profiles: [optional]
     build:
       context: ./tts-service
       dockerfile: Dockerfile

@@ -39,7 +39,9 @@
       "description": "Schwere Dienste stoppen",
       "actions": [
         {"action": "stop",   "service": "neo4j"},
-        {"action": "stop",   "service": "crawl4ai"}
+        {"action": "stop",   "service": "crawl4ai"},
+        {"action": "stop",   "service": "ocr-service"},
+        {"action": "stop",   "service": "tts-service"}
       ]
     },
     {

@@ -8,9 +8,13 @@ Ressourcenintensive Services starten beim Stack-Boot nicht automatisch. Sie kön
 
 | Service | Funktion | Warum optional |
 |---|---|---|
-| `neo4j` | Knowledge Graph | RAM-intensiv, nur für RAG-Workflows |
+| `neo4j` | Knowledge Graph | RAM-intensiv (2 GB Limit), nur für RAG-Workflows |
+| `crawl4ai` | Web-Scraping (Chromium) | RAM-intensiv (3 GB Limit), nur für Scraping-Workflows |
+| `ocr-service` | Tesseract-OCR, Batch/Ordner-OCR, PDF→PNG | 4 GB Limit; Standard-OCR läuft über `python-nlp-service` + Ollama `glm-ocr` (seit 2026-12) |
+| `tts-service` | Sprachsynthese, Voice Cloning, Video-Dubbing | 3 GB Limit; nur für Dubbing-/TTS-Workflows |
+| `hermes-gateway`, `hermes-dashboard` | KI-Agent | siehe [docs/21_hermes_agent.md](21_hermes_agent.md) |
 
-**Immer laufend:** `n8n`, `open-webui`, `qdrant`, `searxng`, `crawl4ai`, `python-nlp-service`, `uptime-kuma`, `grafana`, `postgres`, `redis` (Basisinfrastruktur).
+**Immer laufend (Kern):** `n8n`, `n8n-runners`, `open-webui`, `qdrant`, `searxng`, `redis`, `python-nlp-service`, `uptime-kuma`, `grafana`, `caddy`, `dashboard` sowie die Supabase-Services.
 
 ---
 
@@ -18,7 +22,15 @@ Ressourcenintensive Services starten beim Stack-Boot nicht automatisch. Sie kön
 
 ### Docker Compose Profile
 
-Die 6 optionalen Services haben `profiles: [optional]` in `docker-compose.yml`. Dadurch werden sie bei `docker compose up -d` (ohne `--profile optional`) übersprungen.
+Die optionalen Services (Tabelle oben) haben `profiles: [optional]` in `docker-compose.yml`. Dadurch werden sie bei `docker compose up -d` (ohne `--profile optional`) übersprungen.
+
+Start eines On-Demand-Services beim ersten Mal (Container existiert noch nicht), z. B. OCR oder TTS:
+
+```bash
+docker compose -p localai --profile optional up -d ocr-service   # bzw. tts-service
+```
+
+Danach genügen Dashboard-Admin-Tab, `auth-gateway` oder der n8n-Toolcall (nur `start`/`stop` des vorhandenen Containers). Das Makro „Ressourcen sparen“ stoppt `neo4j`, `crawl4ai`, `ocr-service` und `tts-service`.
 
 `start_services.py --profile none` übergibt kein `--profile optional` → optionale Services bleiben gestoppt.
 
