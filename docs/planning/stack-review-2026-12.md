@@ -96,6 +96,23 @@ Die neuen Tests haben beim ersten Lauf zwei bisher unbekannte Fehler gefunden (`
 7. **TrOCR/Surya (#206):** Entweder reparieren oder beim Entfernen des `ocr-service` mit ADR 0009
    (reduzierte OCR-Engine) zusammenführen.
 
+## 4a. Plattformbewertung: torch-Container auf Docker/macOS (Zielsystem Mac)
+
+**Fakt:** Der Stack läuft auf einem Mac (Ollama liegt auf dem Host, `OLLAMA_HOST=host.docker.internal:11434`).
+**Schluss (aus allgemeinem Plattformwissen, im Review nicht gemessen):** Docker Desktop auf macOS führt Container
+in einer Linux-VM ohne Zugriff auf Metal/MPS aus. Folgen:
+
+| Komponente | Im Container auf macOS | Besser |
+|---|---|---|
+| `ocr-service` | torch/transformers (CPU) laden nicht einmal (TrOCR, #206); real aktiv ist nur Tesseract, bezahlt mit 4 GB Limit und großem Image samt wiederkehrender CVE-Funde (`transformers`) | glm-ocr über Ollama (Metal auf dem Host, bereits Standardstrecke); Tesseract bei Bedarf als schlankes Image ohne torch (Tesseract + PyMuPDF) |
+| `tts-service` | `TTS_DEVICE=metal` ist im Container wirkungslos, OmniVoice läuft auf CPU (Annahme: deutlich langsamer als MPS) | nativer Host-Prozess (venv, MPS), n8n ruft `host.docker.internal:8003` |
+
+**Empfehlung:** `ocr-service` nach den Prüfungen aus Abschnitt 4 entfernen (nur wenn glm-ocr bei Pflichtfeldern
+nicht schlechter ist; sonst auf Tesseract-only-Image reduzieren, ADR 0009). `tts-service` aus Compose nehmen und
+nativ auf dem Host betreiben, falls TTS gebraucht wird; die Lizenzprüfung (Punkt 6) bleibt. Der `transformers`-Bump
+entfällt damit. Die roten Trivy-Checks beider Images bleiben bis dahin bekannt und unabhängig von PR 249.
+Nicht geprüft: MPS-Unterstützung von OmniVoice 0.2.1 auf dem Host (Doku im Repo nennt `TTS_DEVICE=metal`).
+
 ## 5. Kandidaten ohne Umbau in diesem Review
 
 | Kandidat | Warum nicht umgesetzt | Verifikation |
