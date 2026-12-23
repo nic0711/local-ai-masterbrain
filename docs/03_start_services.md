@@ -37,7 +37,7 @@ python3 start_services.py
 python3 start_services.py --profile none
 ```
 
-Ollama wird **nicht** als Docker-Container gestartet. Alle Services (`n8n`, `tts-service` etc.) verbinden sich über `http://host.docker.internal:11434` mit dem lokal laufenden Ollama-Prozess.
+Ollama wird **nicht** als Docker-Container gestartet. Alle Services (`n8n`, `python-nlp-service` etc.) verbinden sich über `http://host.docker.internal:11434` mit dem lokal laufenden Ollama-Prozess.
 
 ### Nvidia GPU
 
@@ -106,10 +106,10 @@ Services sind direkt über `localhost:PORT` erreichbar.
 
 ## Images aktuell halten (`--rebuild`)
 
-Der Stack enthält fünf selbst gebaute Images:
-`auth-gateway` · `python-nlp-service` · `ocr-service` · `tts-service` · `hermes-agent` (Upstream-Build aus dem Submodule `hermes-agent/`, darüber `hermes-overlay/` mit angehobenen Pins für Pillow und PyJWT)
+Der Stack enthält drei selbst gebaute Images:
+`auth-gateway` · `python-nlp-service` · `hermes-agent` (Upstream-Build aus dem Submodule `hermes-agent/`, darüber `hermes-overlay/` mit angehobenen Pins für Pillow und PyJWT)
 
-Diese werden **nicht automatisch aktualisiert** — `docker compose up` startet immer den zuletzt gebauten Stand. Mit `--rebuild` werden alle fünf Images neu gebaut, bevor der Stack startet:
+Diese werden **nicht automatisch aktualisiert** — `docker compose up` startet immer den zuletzt gebauten Stand. Mit `--rebuild` werden alle drei Images neu gebaut, bevor der Stack startet:
 
 ```bash
 python3 start_services.py --profile none --rebuild

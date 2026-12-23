@@ -72,7 +72,6 @@ Kuratiert von <https://github.com/n8n-io> und <https://github.com/coleam00>, kom
 - ✅ [**Open WebUI**](https://openwebui.com/) – ChatGPT-artige Schnittstelle zur privaten Interaktion mit Ihren lokalen Modellen und N8N-Agenten
 - ✅ [**Hermes Agent**](https://github.com/NousResearch/hermes-agent) – Autonomer KI-Agent (NousResearch, MIT) mit Web-Dashboard und Microsoft Teams Gateway; läuft auf lokalem Ollama, startet standardmäßig automatisch mit dem Stack
 - ✅ [**Crawl4ai**](https://crawl4ai.com/) - Scraping / Crawling für LLM-Nutzung oder Datenaggregation, Screenshots usw.
-- ✅ [**TTS Service / Voice Cloning / Video Dubbing**] – Lokaler Text-zu-Sprache-Container mit [OmniVoice](https://github.com/k2-fsa/OmniVoice) (600+ Sprachen, RTF 0.025). Zero-Shot Voice Cloning aus 5–15s Referenz-Audio, Voice Design via Attributbeschreibung (Geschlecht, Akzent, Tonlage), asynchrones Video-Dubbing mit Whisper-Transkription und Ollama-Übersetzung.
 - ✅ [**Python NLP / Document Service**] – Produktionsreifer Dokumentenverarbeitungscontainer mit Flask/Gunicorn. Extrahiert Text aus PDFs und Bildern, führt OCR via **Ollama glm-ocr** durch (kein lokaler Tesseract erforderlich) und führt Named Entity Recognition (NER) auf Deutsch und Englisch via SpaCy durch. Bietet eine einzelne `/document/analyze`-Endpunkt, der Text + Entitäten in einem Aufruf zurückgibt – ideal als Vorverarbeitungspipeline für Neo4j Knowledge Graphs und n8n-Arbeitsabläufe.
 - ✅ [**Qdrant**](https://qdrant.tech/) - Open Source, High Performance Vector Store mit einer umfassenden API. Obwohl Sie Supabase für RAG verwenden können, wurde dies beibehalten (im Gegensatz zu Postgres), da es schneller als Supabase ist und manchmal die bessere Option darstellt.
 - ✅ [**Neo4j**](https://neo4j.com/) - Knowledge Graph Engine, die Tools wie GraphRAG, LightRAG und Graphiti antreibt
@@ -95,7 +94,6 @@ Kuratiert von <https://github.com/n8n-io> und <https://github.com/coleam00>, kom
 - ✅ TOTP/2FA über Supabase GoTrue (kein extra Container), serverseitig via `aal2`-Check im auth-gateway erzwungen
 - ✅ Supabase mit Vector Store & Authentifizierung
 - ✅ Crawl4AI, Qdrant, Neo4j, Python NLP/Dokumentenservice (OCR + NER, DE+EN), Open WebUI, ...
-- ✅ TTS Service: Voice Cloning (OmniVoice, 600+ Sprachen), Video-Dubbing (Whisper + Ollama + ffmpeg), Apple Silicon MPS
 - ✅ Grafana Monitoring mit Caddy-Routing + Auth-Proxy-Header
 - ✅ On-Demand Service Control: Dashboard Admin-Tab, REST API, n8n Toolcall
 - ✅ Ollama standardmäßig nativ auf dem Host – kein Ollama Container beim normalen Start
@@ -153,11 +151,9 @@ python3 start_services.py         # Standard: Ollama läuft lokal auf dem Host
 | Verfügbarkeits-Monitoring (Uptime Kuma) | [12_monitoring.md](docs/12_monitoring.md) |
 | GraphRAG (Neo4j Knowledge Graph) | [13_graphrag.md](docs/13_graphrag.md) |
 | Links & Ressourcen       | [tips_links.md](docs/tips_links.md) |
-| OCR Service              | [14_ocr_service.md](docs/14_ocr_service.md) |
 | API Referenz             | [15_api_reference.md](docs/15_api_reference.md) |
 | Scraping Configurator    | [16_scraping_configurator.md](docs/16_scraping_configurator.md) |
 | Dashboard Architektur    | [17_dashboard_changes.md](docs/17_dashboard_changes.md) |
-| TTS / Voice Cloning / Dubbing | [18_tts_service.md](docs/18_tts_service.md) |
 | On-Demand Services (Service Control) | [19_on_demand_services.md](docs/19_on_demand_services.md) |
 | Ressourcen-Optimierung (Memory, Logging) | [20_resource_optimization.md](docs/20_resource_optimization.md) |
 | Hermes Agent (KI-Agent, Teams, Web-UI) | [21_hermes_agent.md](docs/21_hermes_agent.md) |
@@ -259,7 +255,6 @@ Curated by <https://github.com/n8n-io> and <https://github.com/coleam00>, it com
 - ✅ [**Open WebUI**](https://openwebui.com/) - ChatGPT-like interface to privately interact with your local models and N8N agents
 - ✅ [**Hermes Agent**](https://github.com/NousResearch/hermes-agent) - Autonomous AI agent (NousResearch, MIT) with web dashboard and Microsoft Teams gateway; runs on local Ollama, starts automatically with the stack by default
 - ✅ [**Crawl4ai**](https://crawl4ai.com/) - scraping / crawling for LLM usage or data aggregation, screenshots, etc.
-- ✅ [**TTS Service / Voice Cloning / Video Dubbing**] - Local Text-to-Speech container with [OmniVoice](https://github.com/k2-fsa/OmniVoice) (600+ languages, RTF 0.025). Zero-Shot Voice Cloning from 5–15s reference audio, voice design via attribute description (gender, accent, tone), asynchronous video dubbing with Whisper transcription and Ollama translation.
 - ✅ [**Python NLP / Document Service**] - Production-ready document processing container with Flask/Gunicorn. Extracts text from PDFs and images, runs OCR via **Ollama glm-ocr** (no local Tesseract needed), and performs Named Entity Recognition (NER) in German and English via SpaCy. Provides a single `/document/analyze` endpoint that returns text + entities in one call – ideal as preprocessing pipeline for Neo4j Knowledge Graphs and n8n workflows.
 - ✅ [**Qdrant**](https://qdrant.tech/) - Open source, high performance vector store with comprehensive API. Even though you can use Supabase for RAG, this was kept unlike Postgres since it's faster than Supabase so sometimes is the better option.
 - ✅ [**Neo4j**](https://neo4j.com/) - Knowledge graph engine that powers tools like GraphRAG, LightRAG, and Graphiti
@@ -282,7 +277,6 @@ Curated by <https://github.com/n8n-io> and <https://github.com/coleam00>, it com
 - ✅ TOTP/2FA via Supabase GoTrue (no extra container), enforced server-side via `aal2` check in the auth-gateway
 - ✅ Supabase with Vector Store & Authentication
 - ✅ Crawl4AI, Qdrant, Neo4j, Python NLP/Document Service (OCR + NER, DE+EN), Open WebUI, ...
-- ✅ TTS Service: Voice Cloning (OmniVoice, 600+ languages), Video Dubbing (Whisper + Ollama + ffmpeg), Apple Silicon MPS
 - ✅ Grafana Monitoring with Caddy Routing + Auth Proxy Header
 - ✅ On-Demand Service Control: Dashboard Admin Tab, REST API, n8n Toolcall
 - ✅ Ollama defaults to native on host – no Ollama container during normal start
@@ -340,11 +334,9 @@ python3 start_services.py         # Default: Ollama runs natively on host
 | Uptime monitoring (Uptime Kuma) | [12_monitoring.md](docs/12_monitoring.md) |
 | GraphRAG (Neo4j Knowledge Graph) | [13_graphrag.md](docs/13_graphrag.md) |
 | Links & resources        | [tips_links.md](docs/tips_links.md) |
-| OCR Service              | [14_ocr_service.md](docs/14_ocr_service.md) |
 | API Reference            | [15_api_reference.md](docs/15_api_reference.md) |
 | Scraping Configurator    | [16_scraping_configurator.md](docs/16_scraping_configurator.md) |
 | Dashboard Architecture   | [17_dashboard_changes.md](docs/17_dashboard_changes.md) |
-| TTS / Voice Cloning / Dubbing | [18_tts_service.md](docs/18_tts_service.md) |
 | On-Demand Services (Service Control) | [19_on_demand_services.md](docs/19_on_demand_services.md) |
 | Resource Optimization (Memory, Logging) | [20_resource_optimization.md](docs/20_resource_optimization.md) |
 | Hermes Agent (AI Agent, Teams, Web-UI) | [21_hermes_agent.md](docs/21_hermes_agent.md) |

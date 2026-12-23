@@ -19,7 +19,6 @@ document.addEventListener('DOMContentLoaded', () => {
         'qdrant': config.qdrantHostname,
         'crawl4ai': config.crawl4aiHostname,
         'pythonNlp': null,  // API-only – kein direkter Browser-Link
-        'ocr': null,        // API-only – Zugriff via ocr.brain.local/docs
         'uptimeKuma': config.uptimeKumaHostname,
         'grafana': config.grafanaHostname,
         'hermesGateway': config.hermesHostname,

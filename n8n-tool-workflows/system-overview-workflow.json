@@ -183,7 +183,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// System Overview Dashboard\nconst userStats = $input.first().json;\nconst fileStats = $input.all()[1].json;\nconst workflowStats = $input.all()[2].json;\nconst ocrStats = $input.all()[3].json;\nconst aiStats = $input.all()[4].json;\nconst neo4jStats = $input.all()[5].json;\n\n// Calculate metrics\nconst dashboard = {\n  timestamp: new Date().toISOString(),\n  system_status: 'healthy',\n  \n  // User Management\n  users: {\n    total: userStats.length,\n    active_today: userStats.filter(u => \n      new Date(u.last_login_at) > new Date(Date.now() - 24*60*60*1000)\n    ).length,\n    new_this_week: userStats.filter(u => \n      new Date(u.created_at) > new Date(Date.now() - 7*24*60*60*1000)\n    ).length\n  },\n  \n  // File Management\n  files: {\n    total: fileStats.length,\n    total_size_mb: Math.round(fileStats.reduce((sum, f) => sum + (f.file_size || 0), 0) / 1024 / 1024),\n    uploaded_today: fileStats.filter(f => \n      new Date(f.created_at) > new Date(Date.now() - 24*60*60*1000)\n    ).length,\n    by_type: fileStats.reduce((acc, f) => {\n      const type = f.file_type || 'unknown';\n      acc[type] = (acc[type] || 0) + 1;\n      return acc;\n    }, {})\n  },\n  \n  // Workflow Management\n  workflows: {\n    total: workflowStats.length,\n    active: workflowStats.filter(w => w.status === 'active').length,\n    executions_today: workflowStats.filter(w => \n      new Date(w.last_execution_at) > new Date(Date.now() - 24*60*60*1000)\n    ).length,\n    success_rate: workflowStats.length > 0 ? \n      Math.round((workflowStats.filter(w => w.status === 'completed').length / workflowStats.length) * 100) : 0\n  },\n  \n  // OCR Performance\n  ocr: {\n    total_processed: ocrStats.length,\n    processed_today: ocrStats.filter(o => \n      new Date(o.created_at) > new Date(Date.now() - 24*60*60*1000)\n    ).length,\n    avg_confidence: ocrStats.length > 0 ? \n      Math.round(ocrStats.reduce((sum, o) => sum + (o.confidence_score || 0), 0) / ocrStats.length * 100) / 100 : 0,\n    avg_processing_time_ms: ocrStats.length > 0 ? \n      Math.round(ocrStats.reduce((sum, o) => sum + (o.processing_time_ms || 0), 0) / ocrStats.length) : 0,\n    engines_used: ocrStats.reduce((acc, o) => {\n      const engine = o.engine_used || 'unknown';\n      acc[engine] = (acc[engine] || 0) + 1;\n      return acc;\n    }, {})\n  },\n  \n  // AI Integration\n  ai: {\n    total_conversations: aiStats.length,\n    conversations_today: aiStats.filter(a => \n      new Date(a.created_at) > new Date(Date.now() - 24*60*60*1000)\n    ).length,\n    models_used: aiStats.reduce((acc, a) => {\n      const model = a.model_used || 'unknown';\n      acc[model] = (acc[model] || 0) + 1;\n      return acc;\n    }, {}),\n    avg_tokens_per_conversation: aiStats.length > 0 ? \n      Math.round(aiStats.reduce((sum, a) => sum + (a.total_tokens || 0), 0) / aiStats.length) : 0\n  },\n  \n  // Neo4j Integration\n  neo4j: {\n    total_queries: neo4jStats.length,\n    queries_today: neo4jStats.filter(n => \n      new Date(n.executed_at) > new Date(Date.now() - 24*60*60*1000)\n    ).length,\n    avg_execution_time_ms: neo4jStats.length > 0 ? \n      Math.round(neo4jStats.reduce((sum, n) => sum + (n.execution_time_ms || 0), 0) / neo4jStats.length) : 0,\n    successful_queries: neo4jStats.filter(n => n.status === 'success').length\n  },\n  \n  // System Health\n  health: {\n    database: 'connected',\n    ocr_service: 'running',\n    neo4j: 'connected',\n    n8n: 'running'\n  }\n};\n\nreturn { json: dashboard };"
+        "jsCode": "// System Overview Dashboard\nconst userStats = $input.first().json;\nconst fileStats = $input.all()[1].json;\nconst workflowStats = $input.all()[2].json;\nconst ocrStats = $input.all()[3].json;\nconst aiStats = $input.all()[4].json;\nconst neo4jStats = $input.all()[5].json;\n\n// Calculate metrics\nconst dashboard = {\n  timestamp: new Date().toISOString(),\n  system_status: 'healthy',\n  \n  // User Management\n  users: {\n    total: userStats.length,\n    active_today: userStats.filter(u => \n      new Date(u.last_login_at) > new Date(Date.now() - 24*60*60*1000)\n    ).length,\n    new_this_week: userStats.filter(u => \n      new Date(u.created_at) > new Date(Date.now() - 7*24*60*60*1000)\n    ).length\n  },\n  \n  // File Management\n  files: {\n    total: fileStats.length,\n    total_size_mb: Math.round(fileStats.reduce((sum, f) => sum + (f.file_size || 0), 0) / 1024 / 1024),\n    uploaded_today: fileStats.filter(f => \n      new Date(f.created_at) > new Date(Date.now() - 24*60*60*1000)\n    ).length,\n    by_type: fileStats.reduce((acc, f) => {\n      const type = f.file_type || 'unknown';\n      acc[type] = (acc[type] || 0) + 1;\n      return acc;\n    }, {})\n  },\n  \n  // Workflow Management\n  workflows: {\n    total: workflowStats.length,\n    active: workflowStats.filter(w => w.status === 'active').length,\n    executions_today: workflowStats.filter(w => \n      new Date(w.last_execution_at) > new Date(Date.now() - 24*60*60*1000)\n    ).length,\n    success_rate: workflowStats.length > 0 ? \n      Math.round((workflowStats.filter(w => w.status === 'completed').length / workflowStats.length) * 100) : 0\n  },\n  \n  // OCR Performance\n  ocr: {\n    total_processed: ocrStats.length,\n    processed_today: ocrStats.filter(o => \n      new Date(o.created_at) > new Date(Date.now() - 24*60*60*1000)\n    ).length,\n    avg_confidence: ocrStats.length > 0 ? \n      Math.round(ocrStats.reduce((sum, o) => sum + (o.confidence_score || 0), 0) / ocrStats.length * 100) / 100 : 0,\n    avg_processing_time_ms: ocrStats.length > 0 ? \n      Math.round(ocrStats.reduce((sum, o) => sum + (o.processing_time_ms || 0), 0) / ocrStats.length) : 0,\n    engines_used: ocrStats.reduce((acc, o) => {\n      const engine = o.engine_used || 'unknown';\n      acc[engine] = (acc[engine] || 0) + 1;\n      return acc;\n    }, {})\n  },\n  \n  // AI Integration\n  ai: {\n    total_conversations: aiStats.length,\n    conversations_today: aiStats.filter(a => \n      new Date(a.created_at) > new Date(Date.now() - 24*60*60*1000)\n    ).length,\n    models_used: aiStats.reduce((acc, a) => {\n      const model = a.model_used || 'unknown';\n      acc[model] = (acc[model] || 0) + 1;\n      return acc;\n    }, {}),\n    avg_tokens_per_conversation: aiStats.length > 0 ? \n      Math.round(aiStats.reduce((sum, a) => sum + (a.total_tokens || 0), 0) / aiStats.length) : 0\n  },\n  \n  // Neo4j Integration\n  neo4j: {\n    total_queries: neo4jStats.length,\n    queries_today: neo4jStats.filter(n => \n      new Date(n.executed_at) > new Date(Date.now() - 24*60*60*1000)\n    ).length,\n    avg_execution_time_ms: neo4jStats.length > 0 ? \n      Math.round(neo4jStats.reduce((sum, n) => sum + (n.execution_time_ms || 0), 0) / neo4jStats.length) : 0,\n    successful_queries: neo4jStats.filter(n => n.status === 'success').length\n  },\n  \n  // System Health\n  health: {\n    database: 'connected',\n    neo4j: 'connected',\n    n8n: 'running'\n  }\n};\n\nreturn { json: dashboard };"
       },
       "id": "build-dashboard",
       "name": "Build Dashboard",
@@ -227,21 +227,6 @@
     },
     {
       "parameters": {
-        "url": "http://ocr-service:8002/health",
-        "options": {}
-      },
-      "id": "check-ocr-service",
-      "name": "Check OCR Service",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        680,
-        780
-      ],
-      "continueOnFail": true
-    },
-    {
-      "parameters": {
         "url": "http://neo4j:7474/",
         "options": {}
       },
@@ -271,7 +256,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Health Check Results\nconst ocrHealth = $input.first().json;\nconst neo4jHealth = $input.all()[1].json;\nconst supabaseHealth = $input.all()[2].json;\n\nconst healthReport = {\n  timestamp: new Date().toISOString(),\n  overall_status: 'healthy',\n  services: {\n    ocr_service: {\n      status: ocrHealth.status === 'healthy' ? 'healthy' : 'unhealthy',\n      url: 'http://ocr-service:8002',\n      engines: ocrHealth.engines || {},\n      available_engines: ocrHealth.available_engines || []\n    },\n    neo4j: {\n      status: neo4jHealth ? 'healthy' : 'unhealthy',\n      url: 'http://localhost:7474',\n      version: neo4jHealth?.neo4j_version || 'unknown'\n    },\n    supabase: {\n      status: supabaseHealth ? 'healthy' : 'unhealthy',\n      url: 'http://localhost:54321',\n      description: supabaseHealth?.description || 'Supabase API'\n    },\n    n8n: {\n      status: 'healthy',\n      url: 'http://localhost:5678',\n      description: 'n8n Workflow Automation'\n    }\n  },\n  response_times: {\n    ocr_service_ms: 0, // Would need timing logic\n    neo4j_ms: 0,\n    supabase_ms: 0\n  }\n};\n\n// Determine overall status\nconst services = Object.values(healthReport.services);\nif (services.some(s => s.status === 'unhealthy')) {\n  healthReport.overall_status = 'degraded';\n}\nif (services.filter(s => s.status === 'unhealthy').length > 1) {\n  healthReport.overall_status = 'unhealthy';\n}\n\nreturn { json: healthReport };"
+        "jsCode": "// Health Check Results\nconst neo4jHealth = $input.all()[0].json;\nconst supabaseHealth = $input.all()[1].json;\n\nconst healthReport = {\n  timestamp: new Date().toISOString(),\n  overall_status: 'healthy',\n  services: {\n    neo4j: {\n      status: neo4jHealth ? 'healthy' : 'unhealthy',\n      url: 'http://localhost:7474',\n      version: neo4jHealth?.neo4j_version || 'unknown'\n    },\n    supabase: {\n      status: supabaseHealth ? 'healthy' : 'unhealthy',\n      url: 'http://localhost:54321',\n      description: supabaseHealth?.description || 'Supabase API'\n    },\n    n8n: {\n      status: 'healthy',\n      url: 'http://localhost:5678',\n      description: 'n8n Workflow Automation'\n    }\n  },\n  response_times: {\n    neo4j_ms: 0,\n    supabase_ms: 0\n  }\n};\n\n// Determine overall status\nconst services = Object.values(healthReport.services);\nif (services.some(s => s.status === 'unhealthy')) {\n  healthReport.overall_status = 'degraded';\n}\nif (services.filter(s => s.status === 'unhealthy').length > 1) {\n  healthReport.overall_status = 'unhealthy';\n}\n\nreturn { json: healthReport };"
       },
       "id": "build-health-report",
       "name": "Build Health Report",
@@ -514,7 +499,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Demo Data Creation Summary\nconst results = $input.all();\n\nconst summary = {\n  timestamp: new Date().toISOString(),\n  action: 'demo_data_created',\n  created_records: {\n    users: 1,\n    files: 1,\n    workflows: 1,\n    ai_conversations: 1,\n    neo4j_queries: 1\n  },\n  total_records: results.length,\n  status: 'success',\n  message: 'Demo data successfully created in all tables',\n  next_steps: [\n    'Visit http://localhost:5678/webhook/system-overview for dashboard',\n    'Check http://localhost:5678/webhook/system-overview?action=health-check for health status',\n    'Use OCR endpoints at http://ocr-service:8002/docs for processing'\n  ]\n};\n\nreturn { json: summary };"
+        "jsCode": "// Demo Data Creation Summary\nconst results = $input.all();\n\nconst summary = {\n  timestamp: new Date().toISOString(),\n  action: 'demo_data_created',\n  created_records: {\n    users: 1,\n    files: 1,\n    workflows: 1,\n    ai_conversations: 1,\n    neo4j_queries: 1\n  },\n  total_records: results.length,\n  status: 'success',\n  message: 'Demo data successfully created in all tables',\n  next_steps: [\n    'Visit http://localhost:5678/webhook/system-overview for dashboard',\n    'Check http://localhost:5678/webhook/system-overview?action=health-check for health status'\n  ]\n};\n\nreturn { json: summary };"
       },
       "id": "demo-summary",
       "name": "Demo Summary",
@@ -679,28 +664,12 @@
       "main": [
         [
           {
-            "node": "Check OCR Service",
-            "type": "main",
-            "index": 0
-          },
-          {
             "node": "Check Neo4j",
             "type": "main",
             "index": 0
           },
           {
             "node": "Check Supabase",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Check OCR Service": {
-      "main": [
-        [
-          {
-            "node": "Build Health Report",
             "type": "main",
             "index": 0
           }

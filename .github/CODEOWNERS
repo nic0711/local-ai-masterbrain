@@ -24,8 +24,6 @@
 /restore.sh                        @nic0711
 /backup/                           @nic0711
 
-/ocr-service/                      @nic0711
-/tts-service/                      @nic0711
 /python-nlp-service/               @nic0711
 
 /docker-compose.yml                @nic0711

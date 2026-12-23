@@ -106,6 +106,13 @@ Branch-Inhalt außer den oben genannten Punkten 1–4.
   getestet; bei Auffälligkeiten in `docker-compose.override.public.supabase.yml` zurücksetzen.
 - **uptime-kuma** läuft als `2.5.7-slim` (ohne Chromium, keine Browser-Monitore); die Instanz war leer.
 
+## 8. Stand 2026-12-23 (Stack-Review)
+
+- `ocr-service` und `tts-service` sind entfernt; Issue #206 (TrOCR) und die `transformers`-CVE-Funde der beiden
+  Images entfallen damit. Details und offene Prüfungen: `docs/planning/stack-review-2026-12.md`.
+- Lokale Altverzeichnisse `ocr_storage/`, `tts_storage/` bleiben auf der Platte (in `.gitignore`/`.dockerignore`
+  belassen) und können nach eigener Prüfung gelöscht werden.
+
 ## Nicht Teil dieser Liste
 
 - Der lokale, produktive Checkout unter `/Users/lupus/AI/CLAUDE/local-ai-masterbrain`

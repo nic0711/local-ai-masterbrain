@@ -418,7 +418,7 @@ def start_supabase(environment=None, compose_env=None):
     # Wait for Supabase to be ready
     wait_for_service_ready("Supabase", 8000)
 
-_CUSTOM_SERVICES = ["auth-gateway", "python-nlp-service", "ocr-service", "tts-service", "hermes-gateway"]
+_CUSTOM_SERVICES = ["auth-gateway", "python-nlp-service", "hermes-gateway"]
 
 def rebuild_custom_services(compose_env=None):
     """Rebuild all custom Docker images with latest base images and OS packages."""

@@ -45,18 +45,6 @@ updates:
   # Ueberwiegend >=-Constraints statt reproduzierbarer Locks - bewusst noch
   # keine breiten Update-Gruppen, Major-/grosse Versionsspruenge sollen
   # einzeln sichtbar bleiben statt in einer Sammel-PR unterzugehen.
-  - package-ecosystem: "pip"
-    directory: "/ocr-service"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 0
-
-  - package-ecosystem: "pip"
-    directory: "/tts-service"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 0
-
   - package-ecosystem: "docker"
     directory: "/auth-gateway"
     schedule:
@@ -65,18 +53,6 @@ updates:
 
   - package-ecosystem: "docker"
     directory: "/python-nlp-service"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 0
-
-  - package-ecosystem: "docker"
-    directory: "/ocr-service"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 0
-
-  - package-ecosystem: "docker"
-    directory: "/tts-service"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 0

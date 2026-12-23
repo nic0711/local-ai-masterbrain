@@ -40,8 +40,6 @@
 
         // API Services
         { key: 'python-nlp-service', label: 'Python NLP',       linkId: 'pythonNlp',     controllable: true },
-        { key: 'ocr-service',        label: 'OCR Service',      linkId: 'ocr',           controllable: true },
-        { key: 'tts-service',        label: 'TTS Service',      linkId: 'tts',           controllable: true },
     ];
 
     window.SERVICE_CATALOG = SERVICE_CATALOG;

@@ -5,14 +5,13 @@ Konsistenztests fuer Stack-Definition, Service-Steuerung und n8n-Workflows
 Laufen ohne Docker, ohne Netzwerk und ohne Supabase-Submodule: es werden nur
 die versionierten Dateien gelesen. Gepruefte Invarianten:
 
-1. On-Demand-Services (ocr-service, tts-service, neo4j, crawl4ai) liegen hinter
+1. On-Demand-Services (neo4j, crawl4ai) liegen hinter
    dem Compose-Profil `optional`; der Kern-Stack nicht.
 2. auth-gateway (`_CONTROLLABLE`/`_PROFILE_SERVICES`), Dashboard-Katalog
    (`services.js`) und docker-compose.yml sind zueinander konsistent.
 3. n8n-Workflows: gueltiges JSON, Verbindungen verweisen auf Node-*Namen*
    (so importiert n8n sie), HTTP-Aufrufe adressieren Stack-Services ueber
    Servicenamen und deren echten Port - nicht ueber localhost/host.docker.internal.
-4. Deaktivierte Workflows liegen nicht mehr im Standard-Importverzeichnis.
 """
 import ast
 import glob
@@ -27,7 +26,8 @@ import yaml
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WORKFLOW_DIR = os.path.join(REPO_ROOT, "n8n-tool-workflows")
 
-ON_DEMAND = {"ocr-service", "tts-service", "neo4j", "crawl4ai"}
+ON_DEMAND = {"neo4j", "crawl4ai"}
+REMOVED = {"ocr-service", "tts-service"}
 CORE = {
     "python-nlp-service", "n8n", "n8n-runners", "qdrant", "open-webui",
     "caddy", "searxng", "redis", "grafana", "uptime-kuma", "dashboard",
@@ -133,10 +133,23 @@ def test_dashboard_macros_only_reference_controllable_services():
             assert action["service"] in allowed, f"Macro {macro['id']}: {action['service']} nicht steuerbar"
 
 
-def test_save_resources_macro_stops_on_demand_api_services():
+def test_save_resources_macro_stops_on_demand_services():
     macros = {m["id"]: m for m in json.load(open(os.path.join(REPO_ROOT, "dashboard/macros.json"), encoding="utf-8"))["macros"]}
     stopped = {a["service"] for a in macros["save-resources"]["actions"] if a["action"] == "stop"}
-    assert {"ocr-service", "tts-service"} <= stopped
+    assert {"neo4j", "crawl4ai"} <= stopped
+
+
+@pytest.mark.parametrize("name", sorted(REMOVED))
+def test_removed_services_are_gone_everywhere(name):
+    """ocr-service/tts-service wurden entfernt (2026-12): keine Reste in Compose, Gateway, Dashboard, Workflows."""
+    assert name not in _load_compose()
+    assert name not in _module_dict("auth-gateway/app.py", "_CONTROLLABLE")
+    assert name not in _module_dict("auth-gateway/app.py", "_SERVICES")
+    assert name not in open(os.path.join(REPO_ROOT, "dashboard/services.js"), encoding="utf-8").read()
+    assert name not in open(os.path.join(REPO_ROOT, "dashboard/macros.json"), encoding="utf-8").read()
+    assert not os.path.exists(os.path.join(REPO_ROOT, name))
+    for path in _active_workflows():
+        assert f"{name}:" not in open(path, encoding="utf-8").read(), f"{os.path.basename(path)} verweist auf {name}"
 
 
 # --------------------------------------------------------------------------
@@ -221,19 +234,3 @@ def test_pdf_smart_subflow_uses_nlp_service_only():
     assert urls == ["http://python-nlp-service:5000/pdf/extract"]
     methods = {n.get("parameters", {}).get("method") for n in data["nodes"] if n["type"].endswith("httpRequest")}
     assert methods == {"POST"}
-
-
-def test_ocr_workflow_targets_on_demand_ocr_service():
-    data = json.load(open(os.path.join(WORKFLOW_DIR, "ocr-processing-workflow.json"), encoding="utf-8"))
-    urls = [u for _, u in _http_urls(data)]
-    assert urls and all(u.startswith("http://ocr-service:8002/") for u in urls)
-
-
-# --------------------------------------------------------------------------
-# 4. Deaktivierte Workflows
-# --------------------------------------------------------------------------
-
-@pytest.mark.parametrize("name", ["pdf-ocr-subflow.json", "pdf-invoice-processing-workflow.json"])
-def test_disabled_workflows_not_in_default_import_dir(name):
-    assert not os.path.exists(os.path.join(WORKFLOW_DIR, name))
-    assert os.path.exists(os.path.join(WORKFLOW_DIR, "_deaktiviert", name))

@@ -12,9 +12,7 @@ Alle Services haben explizite Limits. Limits sind bewusst konservativ gesetzt �
 |---|---|---|---|
 | open-webui | 2 GB | 512 MB | Whisper STT kann beim Laden kurz spiken |
 | n8n | 1 GB | 256 MB | Erhöhen bei speicherintensiven Workflows |
-| tts-service | 3 GB | 512 MB | On-Demand (Profil `optional`); Metal-Inferenz |
 | python-nlp-service | 900 MB | 512 MB | 1 Worker, 2× spaCy-Modelle (de+en) |
-| ocr-service | 4 GB | 1 GB | On-Demand (Profil `optional`); real nur Tesseract aktiv, TrOCR lädt nicht (#206) |
 | grafana | 512 MB | 128 MB | |
 | neo4j | 2 GB | 256 MB | optional; JVM-Heap per NEO4J_* konfigurierbar |
 | qdrant | 1 GB | 256 MB | bei großen Kollektionen erhöhen |
@@ -84,9 +82,6 @@ docker image prune -a -f
 # Anonyme Volumes ohne Container-Referenz entfernen
 docker volume prune -f
 
-# HuggingFace-Modell-Cache (OCR-Service) leeren
-# Wird beim nächsten OCR-Start automatisch neu geladen
-rm -rf ocr_storage/temp/huggingface_cache/
 ```
 
 > Named Volumes (`n8n_storage`, `qdrant_storage` etc.) werden von `volume prune` **nie** gelöscht — sie haben einen Namen und sind damit explizit benannt.
@@ -95,7 +90,7 @@ rm -rf ocr_storage/temp/huggingface_cache/
 
 ## Custom Images aktuell halten
 
-Die vier selbst gebauten Services (`auth-gateway`, `python-nlp-service`, `ocr-service`, `tts-service`) veralten still — `docker compose up` startet immer den zuletzt gebauten Stand.
+Die selbst gebauten Services (`auth-gateway`, `python-nlp-service`) veralten still — `docker compose up` startet immer den zuletzt gebauten Stand.
 
 ```bash
 # Empfohlen: monatlich oder nach Sicherheitsmeldungen
@@ -108,8 +103,6 @@ python3 start_services.py --profile none --rebuild
 
 | Service | Paket | Installiert | Aktuell | Risiko |
 |---|---|---|---|---|
-| ocr-service, tts-service | `anyio` | 3.7.1 | 4.x | hoch (Major) |
-| ocr-service, tts-service | `fastapi` | 0.104.1 | 0.138.x | mittel |
 | python-nlp-service | `neo4j` | 5.27.0 | 6.x | hoch (Major, API-Breaking) |
 | auth-gateway | `Flask-Limiter` | 3.9.0 | 4.x | niedrig |
 

@@ -1,5 +1,17 @@
 # Stack-Review 2026-12: Inventar, Bewertung, Umbau, Testprotokoll
 
+> **Nachtrag 2026-12-23 (Entscheidung Wolf):** `ocr-service` und `tts-service` wurden anschließend vollständig
+> entfernt (Compose, Caddy-Routen, Dashboard, auth-gateway, CI-Jobs, Dependabot, Workflows `tts-*` und
+> `ocr-processing-workflow`, Docs 14/18, Verzeichnisse). TTS: ComfyUI lokal auf dem Mac oder wahlweise ElevenLabs
+> (extern), siehe `docs/19_on_demand_services.md`. OCR: nur `python-nlp-service` + Ollama `glm-ocr`.
+> Damit entfallen die roten Trivy-Checks (`transformers`-CVE) und Issue #206. Die Abschnitte unten beschreiben den
+> Zwischenstand (On-Demand) und die Begründung; Tests nach der Entfernung: Abschnitt 3a. Die lokalen Verzeichnisse
+> `ocr_storage/`, `tts_storage/` (Modell-Caches, Stimmen) wurden **nicht** gelöscht, nur aus Git entfernt
+> (`.gitignore`/`.dockerignore` bleiben). Wegfallende Required-Checks (`trivy-image-ocr-service`,
+> `trivy-image-tts-service`) in den Branch-Protection-Regeln prüfen, falls sie dort einzeln eingetragen sind.
+> Die offene Prüfung „glm-ocr gegen Tesseract“ (Abschnitt 4, Punkt 2) bleibt bestehen: Tesseract ist nicht mehr
+> verfügbar, die Qualität von glm-ocr ist also vor Produktivnutzung auf echten Rechnungen zu verifizieren.
+
 Stand: 2026-12-23. Auftrag: Stack auf Effizienz prüfen, Sinnvolles behalten, Überlappendes
 konsolidieren, Überflüssiges zuerst deaktivieren, danach ggf. entfernen; Tests dokumentieren.
 
@@ -73,6 +85,14 @@ Die neuen Tests haben beim ersten Lauf zwei bisher unbekannte Fehler gefunden (`
   (`download.pytorch.org` gesperrt). Code beider Services ist unverändert; CI (`ocr-service-unit-tests`,
   `tts-service-unit-tests`) deckt sie ab.
 - Docker-Build und Start der Container, Ende-zu-Ende-Lauf der Workflows in einer echten n8n-Instanz.
+
+## 3a. Tests nach Entfernung (2026-12-23)
+
+| Suite | Ergebnis |
+|---|---|
+| `pytest tests/` | **112 bestanden** (u. a. `test_removed_services_are_gone_everywhere`: keine Reste in Compose, Gateway, Dashboard, aktiven Workflows) |
+| `auth-gateway` | **67 bestanden** |
+| `docker compose --profile optional config --services` (Supabase-Stub) | gültig, ohne `ocr-service`/`tts-service` |
 
 ## 4. Offene Prüfungen (nicht als bestanden zu werten)
 

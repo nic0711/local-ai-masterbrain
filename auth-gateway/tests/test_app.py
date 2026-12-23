@@ -14,7 +14,6 @@ import tempfile
 import tarfile
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch, mock_open
-import pytest
 
 import jwt as pyjwt
 import pytest
@@ -478,30 +477,6 @@ class TestServiceControl:
         )
         assert resp.status_code == 409
         assert "docker compose --profile optional up -d neo4j" in resp.get_json()["error"]
-
-    @pytest.mark.parametrize("service", ["ocr-service", "tts-service"])
-    @patch("app._get_docker_container")
-    def test_on_demand_api_services_absent_name_optional_profile(self, mock_gdc, service, client):
-        """ocr-service/tts-service liegen hinter dem Profil optional und sind steuerbar."""
-        mock_gdc.return_value = (MagicMock(), None)
-        resp = client.post(
-            f"/control/services/{service}/start",
-            headers=self._auth_header(),
-        )
-        assert resp.status_code == 409
-        assert f"docker compose --profile optional up -d {service}" in resp.get_json()["error"]
-
-    @pytest.mark.parametrize("service", ["ocr-service", "tts-service"])
-    @patch("app._get_docker_container")
-    def test_on_demand_api_services_start_existing_container(self, mock_gdc, service, client):
-        mock_container = MagicMock()
-        mock_gdc.return_value = (MagicMock(), mock_container)
-        resp = client.post(
-            f"/control/services/{service}/start",
-            headers=self._auth_header(),
-        )
-        assert resp.status_code == 200
-        mock_container.start.assert_called_once()
 
     @patch("app._get_docker_container")
     def test_monitoring_service_absent_names_monitoring_profile(self, mock_gdc, client):

@@ -127,7 +127,7 @@ Bekanntes Supabase-Problem: [GitHub Issue #30210](https://github.com/supabase/su
 
 ## Ollama & Modelle
 
-**Problem: Ollama nicht erreichbar von n8n oder tts-service aus**
+**Problem: Ollama nicht erreichbar von n8n aus**
 
 Standard seit 2026-07: Alle Services verbinden sich über `http://host.docker.internal:11434` – Ollama läuft lokal auf dem Host, nicht als Docker-Container.
 
@@ -137,7 +137,6 @@ curl http://localhost:11434/api/tags
 
 # Env-Var im Container prüfen
 docker exec n8n env | grep OLLAMA
-docker exec tts-service env | grep OLLAMA
 # Sollte: OLLAMA_HOST=http://host.docker.internal:11434
 ```
 

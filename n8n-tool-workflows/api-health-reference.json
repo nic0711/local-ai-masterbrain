@@ -15,18 +15,24 @@
       "name": "Webhook Trigger",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [240, 400],
+      "position": [
+        240,
+        400
+      ],
       "webhookId": "api-reference"
     },
     {
       "parameters": {
-        "jsCode": "// Resolve service filter from query param ?service=\nconst query = $input.first().json.query || {};\nconst service = (query.service || 'all').toLowerCase();\nconst valid = ['all', 'auth', 'nlp', 'ocr', 'crawl4ai', 'n8n', 'supabase'];\nif (!valid.includes(service)) throw new Error('Invalid service. Must be: ' + valid.join(' | '));\nreturn { json: { service } };"
+        "jsCode": "// Resolve service filter from query param ?service=\nconst query = $input.first().json.query || {};\nconst service = (query.service || 'all').toLowerCase();\nconst valid = ['all', 'auth', 'nlp', 'crawl4ai', 'n8n', 'supabase'];\nif (!valid.includes(service)) throw new Error('Invalid service. Must be: ' + valid.join(' | '));\nreturn { json: { service } };"
       },
       "id": "resolve-service",
       "name": "Resolve Service",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [460, 400]
+      "position": [
+        460,
+        400
+      ]
     },
     {
       "parameters": {
@@ -34,33 +40,67 @@
           "rules": [
             {
               "conditions": {
-                "conditions": [{ "leftValue": "={{ $json.service }}", "rightValue": "auth", "operator": { "type": "string", "operation": "equals" } }]
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.service }}",
+                    "rightValue": "auth",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
               },
-              "renameOutput": true, "outputKey": "auth"
+              "renameOutput": true,
+              "outputKey": "auth"
             },
             {
               "conditions": {
-                "conditions": [{ "leftValue": "={{ $json.service }}", "rightValue": "nlp", "operator": { "type": "string", "operation": "equals" } }]
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.service }}",
+                    "rightValue": "nlp",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
               },
-              "renameOutput": true, "outputKey": "nlp"
+              "renameOutput": true,
+              "outputKey": "nlp"
             },
             {
               "conditions": {
-                "conditions": [{ "leftValue": "={{ $json.service }}", "rightValue": "ocr", "operator": { "type": "string", "operation": "equals" } }]
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.service }}",
+                    "rightValue": "crawl4ai",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
               },
-              "renameOutput": true, "outputKey": "ocr"
+              "renameOutput": true,
+              "outputKey": "crawl4ai"
             },
             {
               "conditions": {
-                "conditions": [{ "leftValue": "={{ $json.service }}", "rightValue": "crawl4ai", "operator": { "type": "string", "operation": "equals" } }]
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.service }}",
+                    "rightValue": "all",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
               },
-              "renameOutput": true, "outputKey": "crawl4ai"
-            },
-            {
-              "conditions": {
-                "conditions": [{ "leftValue": "={{ $json.service }}", "rightValue": "all", "operator": { "type": "string", "operation": "equals" } }]
-              },
-              "renameOutput": true, "outputKey": "all"
+              "renameOutput": true,
+              "outputKey": "all"
             }
           ]
         },
@@ -70,54 +110,60 @@
       "name": "Switch: service",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3,
-      "position": [680, 400]
+      "position": [
+        680,
+        400
+      ]
     },
     {
       "parameters": {
         "url": "http://auth-gateway:5001/health",
-        "options": { "timeout": 5000 }
+        "options": {
+          "timeout": 5000
+        }
       },
       "id": "health-auth",
       "name": "Health: auth-gateway",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [900, 180],
+      "position": [
+        900,
+        180
+      ],
       "continueOnFail": true
     },
     {
       "parameters": {
         "url": "http://python-nlp-service:5000/health",
-        "options": { "timeout": 5000 }
+        "options": {
+          "timeout": 5000
+        }
       },
       "id": "health-nlp",
       "name": "Health: python-nlp-service",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [900, 340],
-      "continueOnFail": true
-    },
-    {
-      "parameters": {
-        "url": "http://ocr-service:8002/health",
-        "options": { "timeout": 5000 }
-      },
-      "id": "health-ocr",
-      "name": "Health: ocr-service",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [900, 500],
+      "position": [
+        900,
+        340
+      ],
       "continueOnFail": true
     },
     {
       "parameters": {
         "url": "http://crawl4ai:11235/health",
-        "options": { "timeout": 5000 }
+        "options": {
+          "timeout": 5000
+        }
       },
       "id": "health-crawl4ai",
       "name": "Health: crawl4ai",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [900, 660],
+      "position": [
+        900,
+        660
+      ],
       "continueOnFail": true
     },
     {
@@ -128,7 +174,10 @@
       "name": "Catalogue: auth",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1120, 180]
+      "position": [
+        1120,
+        180
+      ]
     },
     {
       "parameters": {
@@ -138,17 +187,10 @@
       "name": "Catalogue: nlp",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1120, 340]
-    },
-    {
-      "parameters": {
-        "jsCode": "const health = $input.first().json;\nconst status = health.status === 'healthy' ? 'healthy' : 'degraded';\n\nconst catalogue = [\n  { method: 'GET',  path: '/',                    description: 'Root health check' },\n  { method: 'GET',  path: '/health',              description: 'Detailed health: engines, dirs, model status' },\n  { method: 'GET',  path: '/engines',             description: 'List available OCR engines and their status' },\n  { method: 'GET',  path: '/stats',               description: 'Processing statistics and counters' },\n  { method: 'POST', path: '/ocr/process',         description: 'Process single image/file with OCR (TrOCR / Tesseract / auto)' },\n  { method: 'POST', path: '/ocr/batch',           description: 'Batch-process multiple files' },\n  { method: 'POST', path: '/ocr/process-folder',  description: 'Process all files in an /data/input sub-folder' },\n  { method: 'POST', path: '/pdf/analyze',         description: 'Analyse PDF: extract text and/or run OCR per page' },\n  { method: 'POST', path: '/pdf/analyze-type',    description: 'Classify PDF as digital / scanned / mixed' },\n  { method: 'POST', path: '/pdf/to-png',          description: 'Convert specific PDF pages to PNG' },\n  { method: 'POST', path: '/pdf/to-png-all',      description: 'Convert all PDF pages to PNG' },\n  { method: 'GET',  path: '/pdf/page-count',      description: 'Get page count for a PDF file' },\n  { method: 'POST', path: '/pdf/to-png-combined', description: 'Convert PDF and combine pages into one image' },\n  { method: 'POST', path: '/pdf/to-png-smart',    description: 'Smart PDF-to-PNG: auto quality, size constraints' },\n  { method: 'POST', path: '/debug/file-info',     description: 'Debug: show file metadata and format details' }\n];\n\nreturn {\n  json: {\n    service: 'ocr-service',\n    base_url: 'http://ocr-service:8002',\n    status,\n    health_raw: health,\n    available_engines: health.available_engines || [],\n    endpoints: catalogue\n  }\n};"
-      },
-      "id": "catalogue-ocr",
-      "name": "Catalogue: ocr",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [1120, 500]
+      "position": [
+        1120,
+        340
+      ]
     },
     {
       "parameters": {
@@ -158,54 +200,60 @@
       "name": "Catalogue: crawl4ai",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1120, 660]
+      "position": [
+        1120,
+        660
+      ]
     },
     {
       "parameters": {
         "url": "http://auth-gateway:5001/health",
-        "options": { "timeout": 5000 }
+        "options": {
+          "timeout": 5000
+        }
       },
       "id": "all-health-auth",
       "name": "All: Health auth",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [900, 880],
+      "position": [
+        900,
+        880
+      ],
       "continueOnFail": true
     },
     {
       "parameters": {
         "url": "http://python-nlp-service:5000/health",
-        "options": { "timeout": 5000 }
+        "options": {
+          "timeout": 5000
+        }
       },
       "id": "all-health-nlp",
       "name": "All: Health nlp",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [900, 1020],
-      "continueOnFail": true
-    },
-    {
-      "parameters": {
-        "url": "http://ocr-service:8002/health",
-        "options": { "timeout": 5000 }
-      },
-      "id": "all-health-ocr",
-      "name": "All: Health ocr",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [900, 1160],
+      "position": [
+        900,
+        1020
+      ],
       "continueOnFail": true
     },
     {
       "parameters": {
         "url": "http://crawl4ai:11235/health",
-        "options": { "timeout": 5000 }
+        "options": {
+          "timeout": 5000
+        }
       },
       "id": "all-health-crawl4ai",
       "name": "All: Health crawl4ai",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [900, 1300],
+      "position": [
+        900,
+        1300
+      ],
       "continueOnFail": true
     },
     {
@@ -217,71 +265,246 @@
       "name": "Merge All",
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3,
-      "position": [1340, 400]
+      "position": [
+        1340,
+        400
+      ]
     },
     {
       "parameters": {
-        "jsCode": "// Build structured response\nconst items = $input.all();\n\n// Single-service branches produce one item; all-branch produces 4 items\nconst services = items.map(item => item.json).filter(s => s.service);\n\nconst response = {\n  generated_at: new Date().toISOString(),\n  total_services: services.length,\n  services\n};\n\nreturn { json: response };"
+        "jsCode": "// Build structured response\nconst items = $input.all();\n\n// Single-service branches produce one item; all-branch produces 3 items\nconst services = items.map(item => item.json).filter(s => s.service);\n\nconst response = {\n  generated_at: new Date().toISOString(),\n  total_services: services.length,\n  services\n};\n\nreturn { json: response };"
       },
       "id": "build-response",
       "name": "Build Response",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1560, 400]
+      "position": [
+        1560,
+        400
+      ]
     },
     {
       "parameters": {
         "respondWith": "json",
         "responseBody": "={{ JSON.stringify($json) }}",
-        "options": { "responseCode": 200 }
+        "options": {
+          "responseCode": 200
+        }
       },
       "id": "webhook-response",
       "name": "Respond 200",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
-      "position": [1760, 400]
+      "position": [
+        1760,
+        400
+      ]
     }
   ],
   "connections": {
     "Webhook Trigger": {
-      "main": [[{ "node": "Resolve Service", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Resolve Service",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Resolve Service": {
-      "main": [[{ "node": "Switch: service", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Switch: service",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Switch: service": {
-      "auth":    [[{ "node": "Health: auth-gateway",       "type": "main", "index": 0 }]],
-      "nlp":     [[{ "node": "Health: python-nlp-service", "type": "main", "index": 0 }]],
-      "ocr":     [[{ "node": "Health: ocr-service",        "type": "main", "index": 0 }]],
-      "crawl4ai":[[{ "node": "Health: crawl4ai",           "type": "main", "index": 0 }]],
-      "all":     [[
-        { "node": "All: Health auth",    "type": "main", "index": 0 },
-        { "node": "All: Health nlp",     "type": "main", "index": 0 },
-        { "node": "All: Health ocr",     "type": "main", "index": 0 },
-        { "node": "All: Health crawl4ai","type": "main", "index": 0 }
-      ]]
+      "auth": [
+        [
+          {
+            "node": "Health: auth-gateway",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ],
+      "nlp": [
+        [
+          {
+            "node": "Health: python-nlp-service",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ],
+      "crawl4ai": [
+        [
+          {
+            "node": "Health: crawl4ai",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ],
+      "all": [
+        [
+          {
+            "node": "All: Health auth",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "All: Health nlp",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "All: Health crawl4ai",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
-    "Health: auth-gateway":       { "main": [[{ "node": "Catalogue: auth",    "type": "main", "index": 0 }]] },
-    "Health: python-nlp-service": { "main": [[{ "node": "Catalogue: nlp",     "type": "main", "index": 0 }]] },
-    "Health: ocr-service":        { "main": [[{ "node": "Catalogue: ocr",     "type": "main", "index": 0 }]] },
-    "Health: crawl4ai":           { "main": [[{ "node": "Catalogue: crawl4ai","type": "main", "index": 0 }]] },
-    "All: Health auth":           { "main": [[{ "node": "Merge All", "type": "main", "index": 0 }]] },
-    "All: Health nlp":            { "main": [[{ "node": "Merge All", "type": "main", "index": 1 }]] },
-    "All: Health ocr":            { "main": [[{ "node": "Merge All", "type": "main", "index": 2 }]] },
-    "All: Health crawl4ai":       { "main": [[{ "node": "Merge All", "type": "main", "index": 3 }]] },
-    "Catalogue: auth":    { "main": [[{ "node": "Merge All", "type": "main", "index": 0 }]] },
-    "Catalogue: nlp":     { "main": [[{ "node": "Merge All", "type": "main", "index": 1 }]] },
-    "Catalogue: ocr":     { "main": [[{ "node": "Merge All", "type": "main", "index": 2 }]] },
-    "Catalogue: crawl4ai":{ "main": [[{ "node": "Merge All", "type": "main", "index": 3 }]] },
-    "Merge All":     { "main": [[{ "node": "Build Response", "type": "main", "index": 0 }]] },
-    "Build Response":{ "main": [[{ "node": "Respond 200",   "type": "main", "index": 0 }]] }
+    "Health: auth-gateway": {
+      "main": [
+        [
+          {
+            "node": "Catalogue: auth",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Health: python-nlp-service": {
+      "main": [
+        [
+          {
+            "node": "Catalogue: nlp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Health: crawl4ai": {
+      "main": [
+        [
+          {
+            "node": "Catalogue: crawl4ai",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "All: Health auth": {
+      "main": [
+        [
+          {
+            "node": "Merge All",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "All: Health nlp": {
+      "main": [
+        [
+          {
+            "node": "Merge All",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "All: Health crawl4ai": {
+      "main": [
+        [
+          {
+            "node": "Merge All",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Catalogue: auth": {
+      "main": [
+        [
+          {
+            "node": "Merge All",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Catalogue: nlp": {
+      "main": [
+        [
+          {
+            "node": "Merge All",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Catalogue: crawl4ai": {
+      "main": [
+        [
+          {
+            "node": "Merge All",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Merge All": {
+      "main": [
+        [
+          {
+            "node": "Build Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Response": {
+      "main": [
+        [
+          {
+            "node": "Respond 200",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
   },
   "pinData": {},
   "settings": {
     "executionOrder": "v1"
   },
   "staticData": null,
-  "tags": ["api", "health", "reference", "monitoring"],
+  "tags": [
+    "api",
+    "health",
+    "reference",
+    "monitoring"
+  ],
   "triggerCount": 0,
   "updatedAt": "2026-03-15T00:00:00.000Z",
   "versionId": "1.0"

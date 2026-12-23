@@ -12,8 +12,6 @@ NEO4J_LOCAL_URL="http://localhost:7474"
 QDRANT_LOCAL_URL="http://localhost:6333"
 CRAWL4AI_LOCAL_URL="http://localhost:8082"
 PYTHON_NLP_LOCAL_URL="http://localhost:5050"
-OCR_LOCAL_URL="http://localhost:8002"
-TTS_LOCAL_URL="http://localhost:8003"
 GRAFANA_LOCAL_URL="http://localhost:3000"
 
 # Environment variables
@@ -32,8 +30,6 @@ if [ "${IS_PUBLIC_PROFILE}" = "true" ]; then
     QDRANT_URL="${PROTOCOL}://${QDRANT_HOSTNAME}"
     CRAWL4AI_URL="${PROTOCOL}://${CRAWL4AI_HOSTNAME}"
     PYTHON_NLP_URL="${NLP_HOSTNAME:+${PROTOCOL}://${NLP_HOSTNAME}}"
-    OCR_URL="${OCR_HOSTNAME:+${PROTOCOL}://${OCR_HOSTNAME}}"
-    TTS_URL="${TTS_HOSTNAME:+${PROTOCOL}://${TTS_HOSTNAME}}"
     SUPABASE_FINAL_URL="${PROTOCOL}://${SUPABASE_HOSTNAME}"
     UPTIME_KUMA_URL="${PROTOCOL}://${UPTIME_KUMA_HOSTNAME}"
     GRAFANA_URL="${GRAFANA_HOSTNAME:+${PROTOCOL}://${GRAFANA_HOSTNAME}}"
@@ -48,8 +44,6 @@ else
     QDRANT_URL="$QDRANT_LOCAL_URL/dashboard"
     CRAWL4AI_URL="$CRAWL4AI_LOCAL_URL"
     PYTHON_NLP_URL="$PYTHON_NLP_LOCAL_URL/health"
-    OCR_URL="${OCR_HOSTNAME:+https://${OCR_HOSTNAME}}"
-    TTS_URL="$TTS_LOCAL_URL"
     SUPABASE_FINAL_URL="$SUPABASE_LOCAL_URL"
     UPTIME_KUMA_URL="http://localhost:3002"
     GRAFANA_URL="$GRAFANA_LOCAL_URL"
@@ -75,8 +69,6 @@ window.APP_CONFIG = {
     qdrantHostname: "${QDRANT_URL}",
     crawl4aiHostname: "${CRAWL4AI_URL}",
     pythonNlpHostname: "${PYTHON_NLP_URL}",
-    ocrHostname: "${OCR_URL}",
-    ttsHostname: "${TTS_URL}",
     uptimeKumaHostname: "${UPTIME_KUMA_URL}",
     grafanaHostname: "${GRAFANA_URL}",
     hermesHostname: "${HERMES_URL}",
