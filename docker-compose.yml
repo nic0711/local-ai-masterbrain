@@ -56,7 +56,7 @@ x-n8n: &service-n8n
       max-file: "3"
 
 x-ollama: &service-ollama
-  image: ollama/ollama:0.40.22
+  image: ollama/ollama:0.40.25
   container_name: ollama
   restart: unless-stopped
   expose:
@@ -70,7 +70,7 @@ x-ollama: &service-ollama
     - ollama_storage:/root/.ollama
 
 x-init-ollama: &init-ollama
-  image: ollama/ollama:0.40.22
+  image: ollama/ollama:0.40.25
   container_name: ollama-pull-llama
   volumes:
     - ollama_storage:/root/.ollama
@@ -543,7 +543,7 @@ services:
   ollama-gpu-amd:
     profiles: ["ollama-docker"]
     <<: *service-ollama
-    image: ollama/ollama:0.40.22-rocm
+    image: ollama/ollama:0.40.25-rocm
     devices:
       - "/dev/kfd"
       - "/dev/dri"
@@ -563,7 +563,7 @@ services:
   ollama-pull-llama-gpu-amd:
     profiles: ["ollama-docker"]
     <<: *init-ollama
-    image: ollama/ollama:0.40.22-rocm
+    image: ollama/ollama:0.40.25-rocm
     depends_on:
      - ollama-gpu-amd
 
